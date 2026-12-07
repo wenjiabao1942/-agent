@@ -1,0 +1,75 @@
+{
+  "source": "OpenStreetMap via OpenFreeMap / OpenMapTiles",
+  "copyright": "© OpenStreetMap contributors, © OpenMapTiles",
+  "license": "ODbL 1.0",
+  "attributionUrl": "https://www.openstreetmap.org/copyright",
+  "provider": "https://openfreemap.org/",
+  "terms": "https://openfreemap.org/tos/",
+  "coordinateSystem": "WGS84 / EPSG:4326",
+  "retrievedAt": "2026-11-16T09:06:12.158Z",
+  "metadataUrl": "https://tiles.openfreemap.org/planet",
+  "sourceTiles": [
+    "https://tiles.openfreemap.org/planet/20261101_080013_pt/14/13715/6699.pbf",
+    "https://tiles.openfreemap.org/planet/20261101_080013_pt/14/13715/6697.pbf",
+    "https://tiles.openfreemap.org/planet/20261101_080013_pt/14/13715/6698.pbf",
+    "https://tiles.openfreemap.org/planet/20261101_080013_pt/14/13716/6701.pbf",
+    "https://tiles.openfreemap.org/planet/20261101_080013_pt/14/13718/6702.pbf"
+  ],
+  "note": "Named line geometries from transportation_name at zoom 14; simplified/clipped demonstration corridors. Source feature IDs are vector-tile IDs, NOT verified OSM way IDs. Direction and traffic are simulated; not suitable for navigation.",
+  "features": [
+    {
+      "roadId": "qixin",
+      "name": "七莘路",
+      "sourceFeatureId": 8306207210,
+      "sourceTile": "14/13715/6699"
+    },
+    {
+      "roadId": "qixin",
+      "name": "七莘路",
+      "sourceFeatureId": 8306207210,
+      "sourceTile": "14/13715/6699"
+    },
+    {
+      "roadId": "wuzhong",
+      "name": "吴中路",
+      "sourceFeatureId": 1356263990,
+      "sourceTile": "14/13715/6697"
+    },
+    {
+      "roadId": "caobao",
+      "name": "漕宝路",
+      "sourceFeatureId": 4929798840,
+      "sourceTile": "14/13715/6698"
+    },
+    {
+      "roadId": "caobao",
+      "name": "漕宝路",
+      "sourceFeatureId": 4929798840,
+      "sourceTile": "14/13715/6698"
+    },
+    {
+      "roadId": "humin",
+      "name": "沪闵路",
+      "sourceFeatureId": 11955501060,
+      "sourceTile": "14/13716/6701"
+    },
+    {
+      "roadId": "humin",
+      "name": "沪闵路",
+      "sourceFeatureId": 11955501120,
+      "sourceTile": "14/13716/6701"
+    },
+    {
+      "roadId": "hongmei",
+      "name": "虹梅南路",
+      "sourceFeatureId": 1316484780,
+      "sourceTile": "14/13718/6702"
+    },
+    {
+      "roadId": "hongmei",
+      "name": "虹梅南路",
+      "sourceFeatureId": 1316484780,
+      "sourceTile": "14/13718/6702"
+    }
+  ]
+}
