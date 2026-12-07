@@ -1,0 +1,7 @@
+{
+  "database": "后端/SQL数据库/traffic.sqlite3",
+  "model_package": "后端/交通预测程序/交通预测程序",
+  "models": "后端/交通预测程序/交通预测程序/models",
+  "frontend": "前端/dist",
+  "coordinate_system": "unverified"
+}

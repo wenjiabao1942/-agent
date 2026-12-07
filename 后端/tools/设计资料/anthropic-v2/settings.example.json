@@ -1,0 +1,23 @@
+{
+  "schema_version": "2.0",
+  "status": "deployment_example_not_implemented",
+  "app_root": null,
+  "paths": {
+    "database": "SQL数据库/traffic.sqlite3",
+    "models": "后端/交通预测程序/交通预测程序/models",
+    "agent_instructions": "Agent/instructions.md",
+    "runtime_directory": "runtime"
+  },
+  "services": {
+    "database_api_base_url": "http://127.0.0.1:8765",
+    "predictor_api_base_url": "http://127.0.0.1:8000",
+    "agent_gateway_base_url": "http://127.0.0.1:8780"
+  },
+  "policy": {
+    "resource_path_base": "resolved_app_root",
+    "require_absolute_runtime_paths": true,
+    "require_database_exists": true,
+    "allow_model_supplied_urls_or_paths": false,
+    "response_formats": ["concise", "detailed"]
+  }
+}

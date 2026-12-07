@@ -1,0 +1,98 @@
+import io
+import json
+import sqlite3
+import sys
+import tempfile
+import unittest
+from contextlib import closing
+from datetime import datetime,timedelta,timezone
+from pathlib import Path
+
+_home=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(_home/"源代码与说明" if (_home/"源代码与说明").is_dir() else _home))
+from driver import Driver,App,iso
+UTC=timezone.utc
+AT=datetime(2026,12,3,6,30,30,tzinfo=UTC)
+RID='r_test'
+
+class DriverChecks(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
+        models=self.root/'后端/交通预测程序/交通预测程序/models';run=models/'runs'/'test';run.mkdir(parents=True)
+        (models/'active.json').write_text('{"run_id":"test"}')
+        (run/'registry.json').write_text(json.dumps({'run_id':'test','roads':[{'road_id':'model_test','road_name':'Test Road','direction':'A to B','status':'ready','window':6,'v_free_kmh':40,'model_quality':'held_out_evaluated'}]}))
+        self.db=self.root/'traffic.sqlite3'
+        with closing(sqlite3.connect(self.db)) as c:
+            c.executescript('''CREATE TABLE roads(road_id TEXT PRIMARY KEY,name TEXT,direction TEXT,coordinate_system TEXT,polyline TEXT);
+            CREATE TABLE observations(road_id TEXT,queried_at TEXT,speed_kmh REAL,quality TEXT,snapshot_id INTEGER,source_row INTEGER);
+            CREATE TABLE latest_forecasts(road_id TEXT,step INTEGER,horizon_minutes INTEGER,issued_at TEXT,data_cutoff_at TEXT,target_at TEXT,generated_at TEXT,model_version TEXT,speed_kmh REAL,lower_kmh REAL,upper_kmh REAL,PRIMARY KEY(road_id,step));''')
+            c.execute('INSERT INTO roads VALUES(?,?,?,?,?)',(RID,'Test Road','A to B','unverified','121,31;122,32'))
+            for i in range(12):c.execute('INSERT INTO observations VALUES(?,?,?,?,?,?)',(RID,iso(AT-timedelta(minutes=5*i)),30,'present',12-i,0))
+            c.commit()
+        self.driver=Driver(self.root,self.db);self.driver.initialize()
+
+    def tearDown(self):self.temp.cleanup()
+
+    def prediction(self,at=AT):
+        origin=at.replace(second=0,microsecond=0)
+        return {'predictions':[{'step':i,'target_time':iso(origin+timedelta(minutes=5*i)),'r':.8} for i in range(1,7)],
+                'forecast_origin':iso(origin),'last_snapshot_at':iso(at),'as_of':iso(at),'generated_at':iso(datetime.now(UTC)),
+                'v_free_kmh':40,'model_version':'test','model_quality':'held_out_evaluated','model_warnings':[],
+                'quality':{'status':'complete','imputed_steps':0}}
+
+    def test_seconds_cutoff_and_six_step_publication(self):
+        self.assertTrue(self.driver.publish(RID,self.prediction(),'replay'))
+        d=self.driver.detail(RID,'replay',iso(AT))
+        self.assertEqual(d['forecast_state'],'available');self.assertEqual(len(d['forecast']),6)
+        self.assertEqual(d['forecast'][0]['speed'],32);self.assertIsNone(d['forecast'][0]['low'])
+
+    def test_missing_one_two_three_and_recovery_gap(self):
+        self.driver.publish(RID,self.prediction(),'replay')
+        for n in (1,2):
+            d=self.driver.detail(RID,'replay',iso(AT+timedelta(minutes=5*n)))
+            self.assertNotEqual(d['data_state'],'unreliable');self.assertIsNone(d['speed'])
+        d=self.driver.detail(RID,'replay',iso(AT+timedelta(minutes=15)))
+        self.assertEqual(d['data_state'],'unreliable');self.assertEqual(d['forecast'],[])
+        with self.driver.connect(True) as c:
+            c.execute('INSERT INTO observations VALUES(?,?,?,?,?,?)',(RID,iso(AT+timedelta(minutes=20)),31,'present',20,0))
+        self.assertEqual(self.driver.detail(RID,'replay',iso(AT+timedelta(minutes=20)))['data_state'],'unreliable')
+
+    def test_no_fake_geometry_or_metrics(self):
+        d=self.driver.detail(RID,'replay',iso(AT));self.assertIsNone(d['geometry']);self.assertIsNone(d['tti']);self.assertIsNone(d['duration'])
+
+    def test_failed_metadata_insert_rolls_back_six_rows(self):
+        self.driver.publish(RID,self.prediction(),'replay')
+        with self.driver.connect(True) as c:
+            c.execute("CREATE TRIGGER fail_meta BEFORE INSERT ON driver_forecast_meta BEGIN SELECT RAISE(ABORT,'failure'); END")
+        with self.assertRaises(sqlite3.IntegrityError):self.driver.publish(RID,self.prediction(AT+timedelta(minutes=5)),'replay')
+        with self.driver.connect() as c:
+            rows=list(c.execute('SELECT issued_at FROM latest_forecasts'));self.assertEqual(len(rows),6)
+            self.assertTrue(all(r[0]==iso(AT.replace(second=0)) for r in rows))
+
+    def test_older_task_cannot_overwrite(self):
+        self.driver.publish(RID,self.prediction(),'replay')
+        self.assertFalse(self.driver.publish(RID,self.prediction(AT-timedelta(minutes=5)),'replay'))
+
+    def test_older_input_same_origin_cannot_overwrite(self):
+        self.driver.publish(RID,self.prediction(),'replay')
+        older=self.prediction();older['last_snapshot_at']=iso(AT-timedelta(seconds=20))
+        self.assertFalse(self.driver.publish(RID,older,'replay'))
+
+    def test_ambiguous_identity_is_not_inferred(self):
+        self.driver.pairs[('Test Road','A to B')]=2
+        self.assertEqual(self.driver.model(self.driver.roads[0])[1],'ambiguous_identity')
+
+    def test_http_read_contracts_and_write_disabled(self):
+        app=App(self.driver)
+        for path,method,query,expected in [('/api/bootstrap','GET','',200),('/api/roads','GET','',200),
+            ('/api/roads/'+RID,'GET','mode=replay&at='+iso(AT).replace('+','%2B'),200),
+            ('/api/roads/'+RID,'GET','mode=wrong',400),('/api/agent/chat','POST','',400),('/api/agent/chat','GET','',405)]:
+            output=[];body=b''.join(app({'REQUEST_METHOD':method,'PATH_INFO':path,'QUERY_STRING':query,'wsgi.input':io.BytesIO()},lambda s,h:output.append(s)))
+            self.assertEqual(int(output[0].split()[0]),expected);json.loads(body)
+
+    def test_invalid_forecast_never_deletes_old(self):
+        self.driver.publish(RID,self.prediction(),'replay');bad=self.prediction();bad['predictions'].pop()
+        with self.assertRaises(ValueError):self.driver.publish(RID,bad,'replay')
+        self.assertEqual(len(self.driver.detail(RID,'replay',iso(AT))['forecast']),6)
+
+if __name__=='__main__':unittest.main()

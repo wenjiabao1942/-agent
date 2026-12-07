@@ -1,0 +1,65 @@
+{
+  "schema_version": "2.0",
+  "status": "design_not_deployed",
+  "url_policy": "URL模板从可覆盖的示例配置生成；运行时重新按实际配置构建。只允许固定路由，路径和查询参数分别编码。LLM无权指定URL。",
+  "routes": [
+    {
+      "tool_name": "traffic_search_road_segments",
+      "gateway_url": "http://127.0.0.1:8780/api/agent/tools/traffic_search_road_segments",
+      "upstream_urls": [
+        "http://127.0.0.1:8765/api/roads?query={road_name}&limit={page_size}&offset={page_offset}"
+      ],
+      "adapter": "名称及方向必须共同过滤；既有list_roads不能直接对两个关键词做AND筛选，应由网关参数化查询后再分页。",
+      "gateway_method": "POST",
+      "gateway_implemented": false,
+      "upstream_method": "GET"
+    },
+    {
+      "tool_name": "traffic_get_segment_context",
+      "gateway_url": "http://127.0.0.1:8780/api/agent/tools/traffic_get_segment_context",
+      "upstream_urls": [
+        "http://127.0.0.1:8765/api/roads/{segment_id}",
+        "http://127.0.0.1:8765/api/roads/{segment_id}/history?start={start_time}&end={end_time}&limit={max_points}"
+      ],
+      "adapter": "view控制结果范围；现有HTTP分次查询不保证跨请求快照，正式分析需新增同事务组合读取。状态、元信息和建议门控不能省略。",
+      "gateway_method": "POST",
+      "gateway_implemented": false,
+      "upstream_method": "GET"
+    },
+    {
+      "tool_name": "traffic_get_segment_history",
+      "gateway_url": "http://127.0.0.1:8780/api/agent/tools/traffic_get_segment_history",
+      "upstream_urls": [
+        "http://127.0.0.1:8765/api/roads/{segment_id}/history?start={start_time}&end={end_time}&limit={max_points}"
+      ],
+      "adapter": "segment_id->road_id、start_time->start、end_time->end、max_points->limit，保留truncated和原始缺失。",
+      "gateway_method": "POST",
+      "gateway_implemented": false,
+      "upstream_method": "GET"
+    },
+    {
+      "tool_name": "traffic_get_network_overview",
+      "gateway_url": "http://127.0.0.1:8780/api/agent/tools/traffic_get_network_overview",
+      "upstream_urls": [
+        "http://127.0.0.1:8765/api/traffic/overview?query={road_name_filter}&limit={page_size}&offset={page_offset}"
+      ],
+      "adapter": "原接口query匹配名称或方向，road_name_filter仅匹配名称时需网关精确适配，再统一计数分页。",
+      "gateway_method": "POST",
+      "gateway_implemented": false,
+      "upstream_method": "GET"
+    }
+  ],
+  "backend_only_predictor": {
+    "url": "http://127.0.0.1:8000/api/v1/predict",
+    "method": "POST",
+    "exposed_as_agent_tool": false
+  },
+  "name_migration": {
+    "resolve_road": "traffic_search_road_segments",
+    "get_current_traffic": "traffic_get_segment_context(view=current)",
+    "get_traffic_forecast": "traffic_get_segment_context(view=forecast)",
+    "get_road_analysis": "traffic_get_segment_context(view=analysis)",
+    "get_traffic_history": "traffic_get_segment_history",
+    "get_traffic_overview": "traffic_get_network_overview"
+  }
+}

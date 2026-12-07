@@ -1,0 +1,5 @@
+{
+  "enabled": true,
+  "model": "deepseek-flash",
+  "key_file": "agent设置/api key deepseek.txt"
+}

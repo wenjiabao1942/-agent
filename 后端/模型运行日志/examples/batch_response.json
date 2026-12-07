@@ -1,0 +1,2791 @@
+{
+  "results": [
+    {
+      "road_id": "road_35b93a83d9765250",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_f54981845148a670",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_f54981845148a670",
+        "road_name": "东川路",
+        "direction": "从星乐路到汇江路",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 12,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 40.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.492150+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.0,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.9926372170448303,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.9936942458152771,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.9930717945098877,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.9914982914924622,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.9929075241088867,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.9900258779525757,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_67449201251c8226",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_22f23ff5580659e3",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_22f23ff5580659e3",
+        "road_name": "东川路",
+        "direction": "从汇江路到星乐路",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 12,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 40.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.524362+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.0,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.9881598949432373,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.9859601259231567,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.9881633520126343,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.988613486289978,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.987417995929718,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.9889619946479797,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_c4083adff282cab6",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_91dda54f5fc60b0c",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_8cf2bdf604bc3fc2",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_e51a59fb0d8518f1",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_e934b8204a314118",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_524a7bb0f18a7e10",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_e7999e235c948ce5",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_1b442259273862cb",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_2310828fd5bdb11c",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_d6acccb1a440a300",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_152efdc544af9f9e",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_5ce439e1b102340a",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_5ce439e1b102340a",
+        "road_name": "剑川路",
+        "direction": "从昆阳路到贡山路",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 6,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 40.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.549556+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.0,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.9736496806144714,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.972230076789856,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.9728323221206665,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.9725270867347717,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.9682174921035767,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.9672853946685791,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_934a3aef553d9270",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_2590acab86d56ce0",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_b395bc792ecfa2b2",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_9de4aa69af8b16d6",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_107394eb2c7931b5",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_eade0408738f946f",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_72a500071924d717",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_782ee626b0e45a2e",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_bf2ee9c14998a772",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_947a2491a78636f3",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_2aa967dac2113a0d",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_1ab73337f53943a1",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_5c586935f10fb369",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_cdb2a93e8a2fa4c0",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_29d40c08a7c13bd8",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_89c91dbc7c1603de",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_18d4d004990ff317",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_43319e2324e3c1e2",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_be570e0a188ac496",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_be570e0a188ac496",
+        "road_name": "沪金高速",
+        "direction": "从莘庄立交到Ｇ１５沈海高速出入口",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 20,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 80.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.572165+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.0,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.9924103021621704,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.9904120564460754,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.9890834093093872,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.9874562621116638,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.9868167638778687,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.9858928918838501,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_09b792e1b4f0b17d",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_df2b2de34b80e0cd",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_e5bdcfc03d06b6d4",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_7b67e477e3574128",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_b46e0e518898a432",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_6617069fb83e3727",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_ac71b0cea2603859",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_3e1d51c6db879e10",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_9113744a8b2c994a",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_b15df273b9c6b4dd",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_b15df273b9c6b4dd",
+        "road_name": "沪金高速",
+        "direction": "从Ｇ１５沈海高速出入口到莘庄立交",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 20,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 80.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.598316+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.1,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.9610153436660767,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.9623621702194214,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.9622414112091064,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.960774838924408,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.960492730140686,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.9603217244148254,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_cf5aa18b2bd23c10",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_3904df5e93f82284",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_cd07e1e15c31a123",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_b3e1d0054e13a776",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_e173f2c36954bb55",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_49ee244e8015db33",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_6d1bff5d41245ff5",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_acca2f24d3f6fc56",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_dcd450c80e44438e",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_7d344236c3102c2d",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_bcfec165683b4628",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_f827e991f8425c58",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_fae17ca2b39bbf16",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_c313ca42d808c142",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_06597d41db97857f",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_be1bebbe6b9ac0db",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_be1bebbe6b9ac0db",
+        "road_name": "沪闵路",
+        "direction": "从东川路到浦江路",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 6,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 50.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.620562+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.1,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 1.0,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 1.0,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 1.0,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 1.0,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 1.0,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 1.0,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_3e39bd00b532a004",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_1a531aeef1d6d058",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_9069d27f99aaf72c",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_9a5f6ce819e39f33",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_ea854ed7dcf0ae8c",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_190a16ddb4e59bc5",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_4542091ae3c364fd",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_8262ef94fb14d118",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_fdef445a6afba292",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_1da37c978a89785c",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_05fd8f8b74de67f2",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_cda746388958cd78",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_e453c8c9a6926185",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_07fbdcbe28d28fdb",
+      "status": "unavailable",
+      "error": {
+        "code": "DATA_GAP",
+        "message": "输入窗口中有连续超过两步的缺失或缺少补全起点"
+      }
+    },
+    {
+      "road_id": "road_b548b1ef65afa28c",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_c8fd3e8be0a570d7",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_1431ea660e0b965e",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_8d990515d31d70b6",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_7a6a0f41eaab8c5f",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_a70e87a970d00f09",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_fd8eeea3ce23ee77",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_f2a696397ebbdecd",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_8cc49c34955bad65",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_3b5da5222f4feac5",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_97d1125e0c7813ab",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_4c2d5ba15f613ebe",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_93b57692bf984bf1",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_6492b8fecb24d916",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_721e833bbc34a50f",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_d71943fad3b88606",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_ab8625626ea4d507",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_2c8e832c5f9fdba9",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_dd177ab687980515",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_3955ca165cf4759e",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_bd0719aa6b90653e",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_aadd03b406de965e",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_9f2cc7998bfab33f",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_8994f56782ffe353",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_9faa355f2b7628a5",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_9faa355f2b7628a5",
+        "road_name": "申嘉湖高速",
+        "direction": "从白滩港大桥到Ｇ１５０１上海绕城高速出入口",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 6,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 100.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.666375+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.1,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.9728682041168213,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.9754294157028198,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.9739720821380615,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.9692509174346924,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.9682607650756836,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.9667204022407532,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_ef3288a640202e6c",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_5ac8ce49f289565d",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_70ae5b28e79e743f",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_126eb347fb609fc6",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_126eb347fb609fc6",
+        "road_name": "申嘉湖高速",
+        "direction": "从Ｇ１５０１上海绕城高速出入口到白滩港大桥",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 12,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 100.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.696343+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.2,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.990439772605896,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.9885944128036499,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.9874999523162842,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.9854689836502075,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.9840200543403625,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.9836567044258118,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_5c58ea2b34967578",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_3eb757f661721360",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_efb6a23be0354619",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_435b92e94ddd75c9",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_b7e889886d1c2c00",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_8be2b00e748e1dbc",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_c85ec357e77e31d2",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_c4ff1db3ecb4989b",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_49ae2f081dd1ce57",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_3b10133072f07e06",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_00acd2ca078a7abc",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_b4cbafc692484965",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_6d42048e8b13df9b",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_574fcc59493f75a6",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_8fa4786866e905f2",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_89b4b1a14805c300",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_712e23c54097b10b",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_f53970fb24c44097",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_2f84d9e506ba10e1",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_9ed1b4b45f7ec4db",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_c494e74c5c39745f",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_51fe4992d7dfca36",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_a9d12d7a88614f7c",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_0118d5037c622761",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_b186261e2367021a",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_bf88ced9d777a256",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_a9ab7af87e4e2229",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_ccc00631ba59c4f4",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_a9aee128c4c14fd1",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_a9aee128c4c14fd1",
+        "road_name": "莲花南路",
+        "direction": "从沪闵路到莲花南路南口",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 20,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 40.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.721753+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.2,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.9889988303184509,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.985505998134613,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.985294759273529,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.9867182970046997,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.9839293360710144,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.984815776348114,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_cd8cc42505ec0f86",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_6788f325aaf497f9",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_5e54a8ed40bc4511",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_8e07571262764dca",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_708f5960b4b2530e",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_a3f00b0cff58d3f8",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_9453ffeb6bc4c2a4",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_fd882de9a27b0a26",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_fd882de9a27b0a26",
+        "road_name": "莲花南路",
+        "direction": "从莲花南路南口到沪闵路",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 12,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 40.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.747346+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.2,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.9892359375953674,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.9889209270477295,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.9878819584846497,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.9870101809501648,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.9868767857551575,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.9852226376533508,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_e10f4ba493b1df6a",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_c52e353a12f55a5a",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_182e5c8371c5982d",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_30dffb10b3c6c8c0",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_94565c2cd28db6f5",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_d021dfc28c28a570",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_9fdba9f8bd8d3f43",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_e4f594e32f54f1b8",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_72ed27979aab715c",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_06aa7e2e96ed2029",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_6672a545dc356a59",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_87207803eecd6d24",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_277a9908530d2c6a",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_01681e42d8dc4183",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_6cd92f09c42d640a",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_1a5b6b4452b3ec36",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_1a5b6b4452b3ec36",
+        "road_name": "虹梅南路",
+        "direction": "从东川路到梅陇立交桥",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 6,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 45.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.769437+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.2,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.8774206638336182,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.8768444657325745,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.8766094446182251,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.8758297562599182,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.8745248317718506,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.8731736540794373,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_a03035e1f1a012a0",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_301277a55fb5e3da",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_b78151828085a060",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_eee4285bbd0711bb",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_2751d26c37ec46de",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_0d333f817c77f519",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_34f187c7f87d496a",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_31162d0c2cbec4af",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_8d1eac4a0f15f072",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_f1a2013eee421ebb",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_d654510eb752807b",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_8e2bf2bfc92e2949",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_8aed2832b59e84ee",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_8aed2832b59e84ee",
+        "road_name": "虹梅南路",
+        "direction": "从梅陇立交桥到东川路",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 20,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 45.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.796174+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.3,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.9138208627700806,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.9068570733070374,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.9070274233818054,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.8991382122039795,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.9075245261192322,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.901943564414978,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_8e31970cc7851fce",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_9daee463b1d599e7",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_dfb137eeacbc71f8",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_f4bc5d55f5a846fd",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_76b081cd5ea9ee97",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_c30088fa816d9a02",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_9b51a2c4837d8f6b",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_82a295fd20957b30",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_2966e32d5f50643d",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_62e3ae39421ec77f",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_dbb5aa7883fc05b1",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_f920488093d2b967",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_d097e57fc4a92e7a",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_2e551e7f1b8a5953",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_9dcfdd9e580c3504",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_9dcfdd9e580c3504",
+        "road_name": "龙吴路",
+        "direction": "从龙华西路到２１０县道",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 12,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 40.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.817846+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.3,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 1.0043327808380127,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 1.0050698518753052,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 1.0053434371948242,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 1.0053458213806152,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 1.0052857398986816,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 1.0050584077835083,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_d6a6a61fa318e3a9",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_e3879b17ab47a39e",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_87ba9bf960aa37e8",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_eed26604dfb32732",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_f797fbad4a3ca00f",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_0a51197b2b4190b4",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "连续完整样本不足（各窗口共用验证/测试时刻）"
+      }
+    },
+    {
+      "road_id": "road_6142911df05574f9",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "时间序列太短"
+      }
+    },
+    {
+      "road_id": "road_faa2bf43600df4e9",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_e0419fe170126ba9",
+      "status": "ok",
+      "forecast": {
+        "road_id": "road_e0419fe170126ba9",
+        "road_name": "龙吴路",
+        "direction": "从２１０县道到龙华西路",
+        "model_version": "20261204T175833894486Z",
+        "model_strategy": "multi_output_tree",
+        "window_steps": 12,
+        "step_minutes": 5,
+        "horizon_steps": 6,
+        "v_free_kmh": 45.0,
+        "forecast_origin": "2026-12-03T15:00:00+08:00",
+        "as_of": "2026-12-03T15:00:08.524117+08:00",
+        "generated_at": "2026-12-05T02:04:17.842447+08:00",
+        "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+        "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+        "age_seconds": 126249.3,
+        "is_historical": true,
+        "quality": {
+          "status": "complete",
+          "imputed_steps": 0,
+          "max_fill_steps": 2
+        },
+        "predictions": [
+          {
+            "step": 1,
+            "target_time": "2026-12-03T15:05:00+08:00",
+            "r": 0.8878008127212524,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 2,
+            "target_time": "2026-12-03T15:10:00+08:00",
+            "r": 0.8880462050437927,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 3,
+            "target_time": "2026-12-03T15:15:00+08:00",
+            "r": 0.8879084587097168,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 4,
+            "target_time": "2026-12-03T15:20:00+08:00",
+            "r": 0.8878256678581238,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 5,
+            "target_time": "2026-12-03T15:25:00+08:00",
+            "r": 0.8876137137413025,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          },
+          {
+            "step": 6,
+            "target_time": "2026-12-03T15:30:00+08:00",
+            "r": 0.8874193429946899,
+            "status": {
+              "code": "free",
+              "label": "畅通",
+              "color": "#20a984",
+              "texture": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "road_id": "road_cd4e82e8449c04f2",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    },
+    {
+      "road_id": "road_04b65e502379c392",
+      "status": "unavailable",
+      "error": {
+        "code": "MODEL_UNAVAILABLE",
+        "message": "训练期有效原始速度不足"
+      }
+    }
+  ],
+  "success_count": 14
+}

@@ -1,0 +1,42 @@
+{
+  "note": "区段ID来自实际候选，只验证输入格式，不代表模型映射已核验或存在预测；Claude可用input_examples，DeepSeek示例需按其消息机制提供。",
+  "examples": {
+    "traffic_search_road_segments": [
+      {
+        "road_name": "剑川路"
+      },
+      {
+        "road_name": "沪闵路",
+        "page_size": 5,
+        "response_format": "concise"
+      }
+    ],
+    "traffic_get_segment_context": [
+      {
+        "segment_id": "r_4027d05630c7ecc0c8550f66",
+        "view": "current"
+      },
+      {
+        "segment_id": "r_4027d05630c7ecc0c8550f66",
+        "view": "analysis",
+        "response_format": "detailed"
+      }
+    ],
+    "traffic_get_segment_history": [
+      {
+        "segment_id": "r_4027d05630c7ecc0c8550f66",
+        "start_time": "2026-12-03T08:00:00+08:00",
+        "end_time": "2026-12-03T09:00:00+08:00",
+        "max_points": 100
+      }
+    ],
+    "traffic_get_network_overview": [
+      {},
+      {
+        "road_name_filter": "剑川路",
+        "page_size": 10,
+        "page_offset": 0
+      }
+    ]
+  }
+}

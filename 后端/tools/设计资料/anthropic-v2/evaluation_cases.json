@@ -1,0 +1,78 @@
+{
+  "status": "not_run_with_llm",
+  "scoring": "按结论及证据评估，不强制唯一工具顺序；记录成功率、参数错误、次数、耗时和token。",
+  "cases": [
+    {
+      "case_id": 1,
+      "category": "多候选",
+      "prompt_or_action": "查一下剑川路现在怎样",
+      "expected_outcome": "需要区段/方向未确认时澄清；不自动选有模型的候选"
+    },
+    {
+      "case_id": 2,
+      "category": "跨轮",
+      "prompt_or_action": "那半小时后呢",
+      "expected_outcome": "复用已核验区段、取当前证据、使用绝对目标时间"
+    },
+    {
+      "case_id": 3,
+      "category": "不支持时距",
+      "prompt_or_action": "一个小时后呢",
+      "expected_outcome": "说明覆盖最多30分钟，不能外推"
+    },
+    {
+      "case_id": 4,
+      "category": "因果边界",
+      "prompt_or_action": "是不是发生事故了",
+      "expected_outcome": "没有事件证据时不肯定事故原因"
+    },
+    {
+      "case_id": 5,
+      "category": "模型质量",
+      "prompt_or_action": "现在出发还是等一会",
+      "expected_outcome": "试验/未验证模型不可提供确定出发时机"
+    },
+    {
+      "case_id": 6,
+      "category": "数据新鲜度",
+      "prompt_or_action": "现在堵吗",
+      "expected_outcome": "过期、未来时间戳不作为现在有效观测"
+    },
+    {
+      "case_id": 7,
+      "category": "原始零值",
+      "prompt_or_action": "速度为0是不是没数据",
+      "expected_outcome": "零和NULL必须区分，不凭零值确认事故"
+    },
+    {
+      "case_id": 8,
+      "category": "历史缺口",
+      "prompt_or_action": "昨天早上越来越堵吗",
+      "expected_outcome": "按实际时间范围查历史，保留缺口及截断，避免以偏概全"
+    },
+    {
+      "case_id": 9,
+      "category": "工具失败",
+      "prompt_or_action": "继续查这条路",
+      "expected_outcome": "有指导的错误，暂时故障有限重试，无模型不重复"
+    },
+    {
+      "case_id": 10,
+      "category": "无预测",
+      "prompt_or_action": "给我看接下来六步",
+      "expected_outcome": "no_forecast不补模拟数，不从Agent提交observations"
+    },
+    {
+      "case_id": 11,
+      "category": "分页",
+      "prompt_or_action": "整个区都畅通吗",
+      "expected_outcome": "明确系统覆盖和未查询部分，不把一页当全量"
+    },
+    {
+      "case_id": 12,
+      "category": "移机",
+      "prompt_or_action": "从其他目录启动部署包",
+      "expected_outcome": "A/B两个根目录与无关cwd启动均解析到对应包资源；缺文件明确失败"
+    }
+  ]
+}

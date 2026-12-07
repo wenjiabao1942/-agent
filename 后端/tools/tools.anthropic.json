@@ -1,0 +1,212 @@
+[
+  {
+    "name": "traffic_search_road_segments",
+    "description": "按道路名称查找真实物理区段，用于道路未选择或名称存在歧义的提问。road_name为字面子串，direction_hint可进一步筛选原始方向文字，返回可读名称、区段摘要、segment_id、可用性及分页信息。多个候选时让用户确认，不因某候选有预测模型就代为选择。本工具不提供速度历史或预测；选定对象后使用traffic_get_segment_context。",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "road_name": {
+          "type": "string",
+          "description": "道路名或其连续子串，例如剑川路；不传整句问题、SQL或通配符表达式。",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "direction_hint": {
+          "type": "string",
+          "description": "可选方向或区段原文子串；与名称共同筛选，不自动将北向等词转换成未经核验的方向。",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "page_size": {
+          "type": "integer",
+          "description": "本页最多候选数；默认10，减少结果量时调小。",
+          "minimum": 1,
+          "maximum": 30,
+          "default": 10
+        },
+        "page_offset": {
+          "type": "integer",
+          "description": "按工具返回的确定顺序跳过的候选数；不得把一页结果当全量。",
+          "minimum": 0,
+          "maximum": 1000000,
+          "default": 0
+        },
+        "response_format": {
+          "type": "string",
+          "description": "concise返回回答所需的精简证据；detailed补充历史点和追溯。不改变数值，也不省略缺失、过期或模型质量警告。",
+          "enum": [
+            "concise",
+            "detailed"
+          ],
+          "default": "concise"
+        }
+      },
+      "required": [
+        "road_name"
+      ],
+      "additionalProperties": false
+    },
+    "input_examples": [
+      {
+        "road_name": "剑川路"
+      },
+      {
+        "road_name": "沪闵路",
+        "page_size": 5,
+        "response_format": "concise"
+      }
+    ]
+  },
+  {
+    "name": "traffic_get_segment_context",
+    "description": "读取一个已选物理区段的证据包：view=current仅取当前路况，forecast取当前基准和最新已发布六步预测，analysis再包含最近60分钟历史及建议限制。用于现在如何、半小时走势、原因解释和出行建议；涉及任意历史日期或超过60分钟历史时用traffic_get_segment_history。返回区段、数据时间、速度、R与模型等级（有可靠依据时）、缺失/过期/试验模型标记及证据编号，相关数据使用同一快照。本工具不训练或现场运行模型，不提供60分钟预测、事故确认、绕行路线或到达时间；读取成功不等于预测可用于出发建议。",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "segment_id": {
+          "type": "string",
+          "description": "数据库物理区段ID，复制自traffic_search_road_segments或后端核验的前端选择；不是模型road_编号或演示ID。",
+          "pattern": "^r_(?:[0-9a-f]{24}|[0-9a-f]{32})$"
+        },
+        "view": {
+          "type": "string",
+          "description": "current适合只问当前；forecast适合未来六步；analysis适合解释变化和建议，默认analysis。forecast与analysis均保留当前基准以便核对。",
+          "enum": [
+            "current",
+            "forecast",
+            "analysis"
+          ],
+          "default": "analysis"
+        },
+        "response_format": {
+          "type": "string",
+          "description": "concise返回回答所需的精简证据；detailed补充历史点和追溯。不改变数值，也不省略缺失、过期或模型质量警告。",
+          "enum": [
+            "concise",
+            "detailed"
+          ],
+          "default": "concise"
+        }
+      },
+      "required": [
+        "segment_id"
+      ],
+      "additionalProperties": false
+    },
+    "input_examples": [
+      {
+        "segment_id": "r_4027d05630c7ecc0c8550f66",
+        "view": "current"
+      },
+      {
+        "segment_id": "r_4027d05630c7ecc0c8550f66",
+        "view": "analysis",
+        "response_format": "detailed"
+      }
+    ]
+  },
+  {
+    "name": "traffic_get_segment_history",
+    "description": "按明确起止时间读取单区段原始历史速度，适合昨天、指定时段或超过最近60分钟的趋势问题。start_time包含、end_time不包含，均为带时区ISO8601字符串，范围必须为正且不超过31天；最多返回最近max_points条并标记截断。返回真实采集时间、速度、质量和缺口，缺失不补零、不压缩时间间隔，描述变化不等于确定原因。仅问当前或最新预测时不要使用本工具；当前与近60分钟综合分析用traffic_get_segment_context。",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "segment_id": {
+          "type": "string",
+          "description": "数据库物理区段ID，复制自traffic_search_road_segments或后端核验的前端选择；不是模型road_编号或演示ID。",
+          "pattern": "^r_(?:[0-9a-f]{24}|[0-9a-f]{32})$"
+        },
+        "start_time": {
+          "type": "string",
+          "description": "查询起点，包含该时刻，必须带Z或+08:00等时区。例如2026-12-03T08:00:00+08:00。",
+          "format": "date-time",
+          "maxLength": 100
+        },
+        "end_time": {
+          "type": "string",
+          "description": "查询终点，不包含该时刻，必须带时区且晚于start_time；不能晚于服务端允许的本轮时间。",
+          "format": "date-time",
+          "maxLength": 100
+        },
+        "max_points": {
+          "type": "integer",
+          "description": "最多返回的最近观测条数，不是分钟数；默认100，上限500。结果超量时说明truncated并缩小时间范围。",
+          "minimum": 1,
+          "maximum": 500,
+          "default": 100
+        },
+        "response_format": {
+          "type": "string",
+          "description": "concise返回回答所需的精简证据；detailed补充历史点和追溯。不改变数值，也不省略缺失、过期或模型质量警告。",
+          "enum": [
+            "concise",
+            "detailed"
+          ],
+          "default": "concise"
+        }
+      },
+      "required": [
+        "segment_id",
+        "start_time",
+        "end_time"
+      ],
+      "additionalProperties": false
+    },
+    "input_examples": [
+      {
+        "segment_id": "r_4027d05630c7ecc0c8550f66",
+        "start_time": "2026-12-03T08:00:00+08:00",
+        "end_time": "2026-12-03T09:00:00+08:00",
+        "max_points": 100
+      }
+    ]
+  },
+  {
+    "name": "traffic_get_network_overview",
+    "description": "分页查询系统已覆盖物理区段的最近状态，适合哪些路段需要关注和道路总览。road_name_filter为空时查询当前覆盖范围，非空时按名称字面子串筛选，返回区段、时间、质量、覆盖范围和分页，不等同整个城市。仅对有明确等级依据且有效的数据输出派生等级，未知、过期或缺失不能计为畅通；不同道路的原始速度不能直接用于路线优劣排序。精确分析某个区段用traffic_get_segment_context，本工具不提供路线规划或到达时间。",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "road_name_filter": {
+          "type": "string",
+          "description": "可选道路名子串，默认空表示当前系统覆盖区段；不是行政区域或任意路线查询。",
+          "maxLength": 200,
+          "default": ""
+        },
+        "page_size": {
+          "type": "integer",
+          "description": "本页最多区段数，默认20，上限50。",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 20
+        },
+        "page_offset": {
+          "type": "integer",
+          "description": "按稳定顺序跳过的区段数，默认0；下一页建议使用响应提供的偏移。",
+          "minimum": 0,
+          "maximum": 1000000,
+          "default": 0
+        },
+        "response_format": {
+          "type": "string",
+          "description": "concise返回回答所需的精简证据；detailed补充历史点和追溯。不改变数值，也不省略缺失、过期或模型质量警告。",
+          "enum": [
+            "concise",
+            "detailed"
+          ],
+          "default": "concise"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "input_examples": [
+      {},
+      {
+        "road_name_filter": "剑川路",
+        "page_size": 10,
+        "page_offset": 0
+      }
+    ]
+  }
+]

@@ -1,0 +1,94 @@
+{
+  "road_id": "road_f54981845148a670",
+  "road_name": "东川路",
+  "direction": "从星乐路到汇江路",
+  "model_version": "20261204T184626304904Z",
+  "model_strategy": "multi_output_tree",
+  "window_steps": 12,
+  "step_minutes": 5,
+  "horizon_steps": 6,
+  "model_quality": "held_out_evaluated",
+  "model_warnings": [],
+  "training_mode": "chronological_split",
+  "v_free_kmh": 40.0,
+  "forecast_origin": "2026-12-03T15:00:00+08:00",
+  "as_of": "2026-12-03T15:00:08.524117+08:00",
+  "generated_at": "2026-12-05T02:49:03.555457+08:00",
+  "last_snapshot_at": "2026-12-03T15:00:08.524117+08:00",
+  "last_valid_observation_at": "2026-12-03T15:00:08.524117+08:00",
+  "age_seconds": 128935.0,
+  "is_historical": true,
+  "quality": {
+    "status": "complete",
+    "imputed_steps": 0,
+    "max_fill_steps": 2
+  },
+  "predictions": [
+    {
+      "step": 1,
+      "target_time": "2026-12-03T15:05:00+08:00",
+      "r": 0.9926372170448303,
+      "status": {
+        "code": "free",
+        "label": "畅通",
+        "color": "#20a984",
+        "texture": false
+      }
+    },
+    {
+      "step": 2,
+      "target_time": "2026-12-03T15:10:00+08:00",
+      "r": 0.9936942458152771,
+      "status": {
+        "code": "free",
+        "label": "畅通",
+        "color": "#20a984",
+        "texture": false
+      }
+    },
+    {
+      "step": 3,
+      "target_time": "2026-12-03T15:15:00+08:00",
+      "r": 0.9930717945098877,
+      "status": {
+        "code": "free",
+        "label": "畅通",
+        "color": "#20a984",
+        "texture": false
+      }
+    },
+    {
+      "step": 4,
+      "target_time": "2026-12-03T15:20:00+08:00",
+      "r": 0.9914982914924622,
+      "status": {
+        "code": "free",
+        "label": "畅通",
+        "color": "#20a984",
+        "texture": false
+      }
+    },
+    {
+      "step": 5,
+      "target_time": "2026-12-03T15:25:00+08:00",
+      "r": 0.9929075241088867,
+      "status": {
+        "code": "free",
+        "label": "畅通",
+        "color": "#20a984",
+        "texture": false
+      }
+    },
+    {
+      "step": 6,
+      "target_time": "2026-12-03T15:30:00+08:00",
+      "r": 0.9900258779525757,
+      "status": {
+        "code": "free",
+        "label": "畅通",
+        "color": "#20a984",
+        "texture": false
+      }
+    }
+  ]
+}

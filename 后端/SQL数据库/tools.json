@@ -1,0 +1,160 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "resolve_road",
+      "description": "按道路名称或原始方向描述匹配区段。相同道路名可能返回多个区段，不能擅自挑选；支持分页。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_current_traffic",
+      "description": "读取指定区段最近一条记录，包括采集时间、原始状态码、速度缺失和过期标记。不是实时保证，不能把查询时间当测量时间。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "road_id": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "road_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_traffic_history",
+      "description": "查询道路历史速度原始记录，时间为带时区ISO8601，范围[start,end)，不超过31天；不插值、不补零，truncated表示仅返回最近limit条。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "road_id": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "start": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "road_id",
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_traffic_forecast",
+      "description": "读取一个区段最新完整六步预测，时距5/10/15/20/25/30分钟。无预测返回no_forecast；过期或超出更新周期返回stale。不得编造结果或事故原因。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "road_id": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "road_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_traffic_overview",
+      "description": "分页查询各区段最近记录，包含数据时间、缺失和过期状态。没有事故、流量、占有率、导航或到达时间数据。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "resolve_road_identity",
+      "description": "严格解析已核验的外部道路编号。namespace必须含来源版本；unmapped时禁止猜测，使用resolve_road列出候选后澄清。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "external_id": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "namespace",
+          "external_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+]

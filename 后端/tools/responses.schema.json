@@ -1,0 +1,740 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "3.0"
+    },
+    "tool": {
+      "type": "string"
+    },
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evidence_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "retrieved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "error"
+      ]
+    },
+    "data": {},
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/error"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "tool",
+    "request_id",
+    "evidence_id",
+    "retrieved_at",
+    "status",
+    "data",
+    "warnings",
+    "error"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "road": {
+      "type": "object",
+      "properties": {
+        "segment_id": {
+          "type": "string",
+          "pattern": "^r_(?:[0-9a-f]{24}|[0-9a-f]{32})$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "segment_id",
+        "name",
+        "direction"
+      ],
+      "additionalProperties": false
+    },
+    "current": {
+      "type": "object",
+      "properties": {
+        "speed_kmh": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "queried_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "is_current_observation": {
+          "type": "boolean"
+        },
+        "r": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "status": {
+          "enum": [
+            "missing",
+            "free",
+            "slow",
+            "congested",
+            "severe"
+          ]
+        },
+        "reference_speed_kmh": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "status_basis": {
+          "enum": [
+            "unknown",
+            "training_p85_ratio"
+          ]
+        }
+      },
+      "required": [
+        "speed_kmh",
+        "queried_at",
+        "is_current_observation"
+      ],
+      "additionalProperties": false
+    },
+    "health": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "normal",
+            "delayed",
+            "unreliable"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "missing_steps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "0/1/2为连续缺失步数，3表示连续三步或更多"
+        },
+        "input_window_steps": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "input_ready": {
+          "type": "boolean"
+        },
+        "imputed_steps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "can_answer_current": {
+          "type": "boolean"
+        },
+        "can_show_forecast": {
+          "type": "boolean"
+        },
+        "can_give_departure_advice": {
+          "type": "boolean"
+        },
+        "notice": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "reason",
+        "missing_steps",
+        "input_window_steps",
+        "input_ready",
+        "imputed_steps",
+        "can_answer_current",
+        "can_show_forecast",
+        "can_give_departure_advice",
+        "notice"
+      ],
+      "additionalProperties": false
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "queried_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "speed_kmh": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "quality": {
+          "enum": [
+            "present",
+            "missing_speed",
+            "invalid_speed"
+          ]
+        }
+      },
+      "required": [
+        "queried_at",
+        "speed_kmh",
+        "quality"
+      ],
+      "additionalProperties": false
+    },
+    "point": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "target_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "speed_kmh": {
+          "type": "number",
+          "minimum": 0
+        },
+        "r": {
+          "type": "number",
+          "minimum": 0
+        },
+        "status": {
+          "enum": [
+            "free",
+            "slow",
+            "congested",
+            "severe"
+          ]
+        },
+        "interval": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "step",
+        "target_at",
+        "speed_kmh",
+        "r",
+        "status",
+        "interval"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_ARGUMENT",
+            "TOOL_NOT_ALLOWED",
+            "ROAD_NOT_FOUND",
+            "DATA_SOURCE_UNAVAILABLE",
+            "RESULT_TOO_LARGE"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "next_action": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable",
+        "next_action"
+      ],
+      "additionalProperties": false
+    },
+    "forecast": {
+      "type": "object",
+      "properties": {
+        "availability": {
+          "enum": [
+            "no_forecast",
+            "data_unreliable",
+            "mapping_unverified",
+            "model_unavailable",
+            "invalid_batch",
+            "metadata_missing",
+            "future_timestamp",
+            "stale",
+            "input_window_incomplete",
+            "available"
+          ]
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        },
+        "model_quality": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model_warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "model_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "publication_input_quality": {
+          "enum": [
+            "unknown",
+            "complete",
+            "imputed"
+          ]
+        }
+      },
+      "required": [
+        "availability",
+        "points",
+        "model_quality",
+        "model_warnings",
+        "model_version",
+        "publication_input_quality"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "available"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "points": {
+                "minItems": 6,
+                "maxItems": 6
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "points": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "history": {
+      "type": "object",
+      "properties": {
+        "road": {
+          "$ref": "#/$defs/road"
+        },
+        "start_time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end_time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/record"
+          }
+        },
+        "total_matching": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "returned_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "next_end_time": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "road",
+        "start_time",
+        "end_time",
+        "items",
+        "total_matching",
+        "returned_count",
+        "truncated",
+        "next_end_time"
+      ],
+      "additionalProperties": false
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "road": {
+          "$ref": "#/$defs/road"
+        },
+        "view": {
+          "enum": [
+            "current",
+            "forecast",
+            "analysis"
+          ]
+        },
+        "current": {
+          "$ref": "#/$defs/current"
+        },
+        "forecast": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/forecast"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "history": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/history"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "health": {
+          "$ref": "#/$defs/health"
+        },
+        "reason_assessment": {
+          "const": "not_determined"
+        }
+      },
+      "required": [
+        "road",
+        "view",
+        "current",
+        "forecast",
+        "history",
+        "health",
+        "reason_assessment"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "view": {
+                "const": "current"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "forecast": {
+                "type": "null"
+              },
+              "history": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "view": {
+                "const": "forecast"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "forecast": {
+                "$ref": "#/$defs/forecast"
+              },
+              "history": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "health": {
+                "properties": {
+                  "state": {
+                    "const": "unreliable"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "current": {
+                "properties": {
+                  "speed_kmh": {
+                    "type": "null"
+                  },
+                  "is_current_observation": {
+                    "const": false
+                  }
+                }
+              },
+              "history": {
+                "type": "null"
+              },
+              "health": {
+                "properties": {
+                  "can_answer_current": {
+                    "const": false
+                  },
+                  "can_show_forecast": {
+                    "const": false
+                  },
+                  "can_give_departure_advice": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "search": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/road"
+          }
+        },
+        "total_matching": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "returned_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "items",
+        "total_matching",
+        "returned_count",
+        "has_more",
+        "next_offset"
+      ],
+      "additionalProperties": false
+    },
+    "overview": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "road": {
+                "$ref": "#/$defs/road"
+              },
+              "current": {
+                "$ref": "#/$defs/current"
+              },
+              "health": {
+                "$ref": "#/$defs/health"
+              }
+            },
+            "required": [
+              "road",
+              "current",
+              "health"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "total_matching": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "returned_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "has_more": {
+          "type": "boolean"
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "items",
+        "total_matching",
+        "returned_count",
+        "has_more",
+        "next_offset"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "null"
+          },
+          "error": {
+            "$ref": "#/$defs/error"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "error": {
+            "type": "null"
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "tool": {
+                "const": "traffic_search_road_segments"
+              },
+              "data": {
+                "$ref": "#/$defs/search"
+              }
+            }
+          },
+          {
+            "properties": {
+              "tool": {
+                "const": "traffic_get_segment_context"
+              },
+              "data": {
+                "$ref": "#/$defs/context"
+              }
+            }
+          },
+          {
+            "properties": {
+              "tool": {
+                "const": "traffic_get_segment_history"
+              },
+              "data": {
+                "$ref": "#/$defs/history"
+              }
+            }
+          },
+          {
+            "properties": {
+              "tool": {
+                "const": "traffic_get_network_overview"
+              },
+              "data": {
+                "$ref": "#/$defs/overview"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "resolve_road",
+      "description": "按道路名或方向文字查询真实物理区段候选。返回数据库road_id、区段方向及模型映射状态。多候选必须结合用户已选区段或澄清，不因有模型就自动选择；不接受前端演示ID或模型内部ID。支持分页，返回部分结果时不得声称已覆盖全路网。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {"type": "string", "minLength": 1, "maxLength": 200, "description": "道路名称或方向的字面子串，优先用道路名检索，再核对候选区段和方向。"},
+          "limit": {"type": "integer", "minimum": 1, "maximum": 30, "default": 10},
+          "offset": {"type": "integer", "minimum": 0, "maximum": 1000000, "default": 0}
+        },
+        "required": ["query"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_current_traffic",
+      "description": "读取指定数据库区段最近观测及时间、质量、新鲜度。只用有效非过期数据回答现在的路况。缺失不等于零，查询时间不是测量时间；未来时间戳、未出现在最新快照等情况须说明，不能仅按速度猜事故原因。",
+      "parameters": {
+        "type": "object",
+        "properties": {"road_id": {"type": "string", "pattern": "^r_[0-9a-f]{24}$", "description": "resolve_road或前端已选区段中经过后端验证的数据库ID。"}},
+        "required": ["road_id"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_traffic_history",
+      "description": "查询单区段历史原始速度和缺失。范围[start,end)，必须带时区且不超过31天；truncated表示只取最近limit条，不能据此概括整个请求时间。返回变化只描述事实，不补零或推断事故。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "road_id": {"type": "string", "pattern": "^r_[0-9a-f]{24}$"},
+          "start": {"type": "string", "format": "date-time", "maxLength": 100, "description": "包含时区的起始时刻。"},
+          "end": {"type": "string", "format": "date-time", "maxLength": 100, "description": "包含时区的结束时刻，不包含此时刻；不能晚于会话服务端允许的时间。"},
+          "limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 500}
+        },
+        "required": ["road_id", "start", "end"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_traffic_forecast",
+      "description": "读取区段已发布的最新完整六步预测，固定相对预测起点5/10/15/20/25/30分钟；不触发模型训练或现场计算。返回R、后端派生速度、目标时间、模型质量和补全信息。无预测、过期或映射未核验要如实说明。不得外推60分钟，不得把试验模型说成已验证准确；没有后端区间就不生成置信区间。",
+      "parameters": {
+        "type": "object",
+        "properties": {"road_id": {"type": "string", "pattern": "^r_[0-9a-f]{24}$"}},
+        "required": ["road_id"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_traffic_overview",
+      "description": "分页读取真实区段最近路况，附观测时间、缺失和过期状态。适合道路总览，不代表导航或全区完整覆盖。未知等级与缺数据不能计为畅通，未查询页面不能纳入全量结论，不将不同道路速度直接比较成路线优劣。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {"type": "string", "maxLength": 200, "default": ""},
+          "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
+          "offset": {"type": "integer", "minimum": 0, "maximum": 1000000, "default": 0}
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_road_analysis",
+      "description": "在同一读快照取得单区段当前观测、最近历史和已发布六步预测，并返回数据变化、证据缺口及建议限制。优先用于拥堵分析和出行建议，避免分别查询造成批次不一致。它不确认事故、施工或信号原因，不生成路线或到达时间；无效/过期/试验模型证据不能用于确定性出发建议。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "road_id": {"type": "string", "pattern": "^r_[0-9a-f]{24}$"},
+          "history_minutes": {"type": "integer", "enum": [30, 60, 120], "default": 60, "description": "相对会话服务端时间或明确回放时间的历史范围；不能由模型任意改当前时刻。"}
+        },
+        "required": ["road_id"],
+        "additionalProperties": false
+      }
+    }
+  }
+]
