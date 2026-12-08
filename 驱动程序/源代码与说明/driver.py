@@ -44,6 +44,8 @@ class Driver:
     def __init__(self, root: Path, database: Path | None = None, config: Path | None = None):
         self.root = root.resolve()
         self.config = json.loads(config.read_text(encoding='utf-8')) if config else {}
+        map_settings = self.root/'驱动程序/源代码与说明/map_settings.json'
+        self.map_settings = json.loads(map_settings.read_text(encoding='utf-8')) if map_settings.is_file() else {}
         def resource(key, default):
             p = Path(self.config.get(key, default)).expanduser()
             return (p if p.is_absolute() else self.root / p).resolve()
@@ -334,7 +336,7 @@ class Driver:
                               'section':road['road_id'][-8:],'model_state':reason,
                               'model_quality':meta.get('model_quality') if meta else None,
                               'window_steps':meta.get('window') if meta else None,
-                              'last_seen_at':latest.get(road['road_id'])})
+                              'last_seen_at':latest.get(road['road_id']), 'geometry':self.geometry(road)})
         return {'items':items,'total':len(items)}
 
     @staticmethod
@@ -426,13 +428,13 @@ class Driver:
                 'coordinate_system':road['coordinate_system'],'geometry':self.geometry(road)}
 
     def geometry(self,road):
-        declared=self.config.get('coordinate_system','unverified')
-        if road['coordinate_system'] not in ('WGS84','EPSG:4326') and declared!='WGS84':return None
-        try:
-            coordinates=[[float(v) for v in pair.split(',')] for pair in (road['polyline'] or '').split(';')]
-            if len(coordinates)<2 or any(len(p)!=2 or not all(math.isfinite(v) for v in p) or not(-180<=p[0]<=180 and -90<=p[1]<=90) for p in coordinates):return None
-            return {'type':'LineString','coordinates':coordinates}
-        except ValueError:return None
+        from map_geometry import display_geometry
+        declared=road['coordinate_system']
+        if declared=='unverified':
+            declared=self.config.get('coordinate_system','unverified')
+            if declared=='unverified' and road.get('first_seen_at'):
+                declared=self.map_settings.get('imported_coordinate_system','unverified')
+        return display_geometry(road['polyline'],declared)
 
     def latest_report(self):
         with self.connect() as c:

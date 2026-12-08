@@ -2,6 +2,7 @@ export type Step = 0 | 5 | 10 | 15 | 20 | 25 | 30;
 export interface RoadEntry {
   id: string; name: string; direction: string; section: string;
   model_state: string; model_quality: string | null; window_steps: number | null; last_seen_at: string | null;
+  geometry?: { type: 'LineString'; coordinates: [number, number][] } | null;
 }
 export interface Bootstrap {
   road_count: number; observation_count: number; data_start: string | null; data_end: string | null;

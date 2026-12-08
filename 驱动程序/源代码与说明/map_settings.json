@@ -1,0 +1,4 @@
+{
+  "imported_coordinate_system": "GCJ-02",
+  "note": "Existing imported snapshot fields match AMap traffic rectangle responses. GCJ-02 is a source-based display assumption, not a survey verification. Original database coordinates remain unchanged. Only imported roads with first_seen_at use this fallback; explicitly declared CRS takes priority."
+}

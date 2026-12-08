@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, MapPin, RefreshCw, Route, Search, ShieldCheck, TrendingUp } from 'lucide-react';
+import { Activity, RefreshCw, Route, Search, ShieldCheck, X } from 'lucide-react';
 import ConnectedMap from './ConnectedMap';
 import ConnectedPlot from './ConnectedPlot';
 import { request, chatRequest, RequestError, displayTime, LABELS, QUALITY, STEPS } from './connected';
@@ -37,6 +37,8 @@ export default function ConnectedApp() {
   const chatEnd = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
   const resetChat = () => { chatRun.current++; chatAbort.current?.abort(); session.current = null; setChatBusy(false); setMessages([]); setChatError(''); setChatNotice(''); };
+  const welcome = !id && messages.length === 0;
+  const goHome = () => { resetChat(); setId(null); setDetail(null); detailScope.current = null; setStep(0); setBusy(false); setDetailRefreshError(''); setError(''); setInput(''); };
   useEffect(() => () => { chatRun.current++; chatAbort.current?.abort(); }, []);
   useEffect(() => { if (messages.length || chatBusy) chatEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, chatBusy]);
   const sendChat = async () => {
@@ -61,7 +63,7 @@ export default function ConnectedApp() {
       if (run !== chatRun.current) return;
       session.current = reply.session_id;
       setMessages(old => [...old, { role: 'assistant', text: reply.text, reply }]);
-      if (reply.segment_ids.length === 1 && reply.cards.length) { setId(reply.segment_ids[0]); setDetail(reply.cards[0]); }
+      // Chat keeps its evidence cards; full road details open only after a map selection.
     } catch (e) {
       if (run === chatRun.current) setChatError(controller.signal.aborted ? '问答已取消或超时，请重试。' : (e as Error).message);
     } finally { clearTimeout(timer); if (run === chatRun.current) setChatBusy(false); }
@@ -93,7 +95,7 @@ export default function ConnectedApp() {
   const target = detail?.forecast.find(p => p.minutes === step);
   const speed = step === 0 ? detail?.speed : target?.speed;
   const state = step === 0 ? detail?.status || 'missing' : target?.status || 'missing';
-  const choose = (rid: string) => { chatRun.current++; chatAbort.current?.abort(); setChatBusy(false); setId(rid); setStep(0); };
+  const choose = (rid: string) => { chatRun.current++; chatAbort.current?.abort(); setChatBusy(false); setId(rid); setStep(0); setMobile('data'); };
   const loadReport = async () => { setShowReport(true); try { setReport(await request('/api/backtest/latest')); } catch (e) { setError((e as Error).message); } };
   return <div className="app-shell connected-app">
     <header className="app-header">
@@ -113,17 +115,12 @@ export default function ConnectedApp() {
       {error && <div className="connected-error" role="alert">连接失败：{error}。请检查驱动是否启动。<button onClick={() => setRefresh(x => x + 1)}>重试</button></div>}
       <div className="mobile-switch"><button className={mobile === 'data' ? 'active' : ''} onClick={() => setMobile('data')}>道路数据</button><button className={mobile === 'map' ? 'active' : ''} onClick={() => setMobile('map')}>查看地图</button></div>
       <div className={`workbench connected-workbench show-${mobile}`}>
-        <section className="chat-panel connected-data" aria-label="真实道路与预测数据">
-          <div className="chat-panel-header"><strong><Route size={17} /> {boot?.road_count ?? '—'} 个真实区段</strong><span>{filtered.length} 个匹配</span></div>
+        <section className={`chat-panel connected-data ${welcome ? 'is-welcome' : ''}`} aria-label="出行助手与道路详情">
+          <div className="chat-panel-header"><strong><Route size={17} /> {id ? '所选道路' : '路见 · 出行助手'}</strong>{(id || messages.length > 0) && <button className="connected-home" onClick={goHome} aria-label="返回欢迎页"><X size={15} />返回首页</button>}</div>
           <div className="chat-scroll connected-scroll">
-            <div className="connected-roads" aria-label="选择道路区段">{filtered.slice(0, 30).map(r => <button className={`road-card ${id === r.id ? 'selected' : ''}`} key={r.id} onClick={() => choose(r.id)} aria-label={`选择${r.name} ${r.direction}`}>
-              <MapPin size={15} /><span className="road-card-name"><strong>{r.name}</strong><span>{r.direction}</span><small>区段 {r.section} · {r.model_state === 'ready' ? QUALITY[r.model_quality || ''] || '有模型' : LABELS[r.model_state]}</small></span>
-            </button>)}</div>
-            {filtered.length > 30 && <p className="connected-note">仅显示前30个匹配区段，请继续输入方向或区段缩小范围。</p>}
-            {!filtered.length && <p className="connected-note">没有匹配的真实道路。</p>}
             {busy && <div role="status" className="connected-note">{detail ? '正在更新，暂显示上次查询结果…' : '正在读取区段数据…'}</div>}
             {detailRefreshError && <div className="connected-warning" role="alert">{detailRefreshError}</div>}
-            {!id && <div className="connected-empty"><TrendingUp size={27} /><h2>选一段路，看看真实数据。</h2><p>同名道路可能包含多个区段，请按方向选择。未来六步为 5～30 分钟。</p><p>现有数据截至 {displayTime(boot?.data_end || null)}。可切换历史回测查看已运行的模型结果。</p></div>}
+            {welcome && <div className="connected-welcome" aria-label="路见欢迎页"><span className="welcome-route-mark"><Route size={36} strokeWidth={1.8} /></span><span className="welcome-wordmark">路见</span><h1>看看路况，再从容出发。</h1><p>和路见聊聊出行，或在地图上选一段路。</p></div>}
             {detail && <article ref={detailRef} className="connected-detail" aria-label="所选道路详情">
               <div className="detail-heading"><h2>{detail.name}</h2><span className={`status-badge ${state}`}>{LABELS[state]}</span></div>
               <p>{detail.direction}</p><p className="connected-note">{mode === 'replay' ? '回测参考时间' : '查询时间'}：{displayTime(detail.reference_at)}</p>
@@ -162,7 +159,7 @@ export default function ConnectedApp() {
             <div className="connected-chat-actions"><button type="button" onClick={resetChat}>新对话</button><span>{id ? '围绕当前选中区段回答' : '可先提问，或选择具体区段'}</span><button type="submit" disabled={chatBusy || !input.trim() || !boot?.agent_ready}>{chatBusy ? '处理中…' : '发送'}</button></div>
           </form>
         </section>
-        <section className="map-panel"><ConnectedMap detail={detail} color={COLORS[state]} /></section>
+        <section className="map-panel"><ConnectedMap roads={filtered} selectedId={id} onSelect={choose} detail={detail} color={COLORS[state]} /></section>
       </div>
       <footer className="workspace-footer"><span>{mode === 'replay' ? '历史回测数据，不代表今天实时路况' : '数据中断或历史窗口异常时暂停判断'}</span><span>路见 LUJIAN · 驱动联调</span></footer>
     </main>

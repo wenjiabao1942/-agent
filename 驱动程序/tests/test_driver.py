@@ -182,4 +182,15 @@ class DriverChecks(unittest.TestCase):
         self.driver.listing()
         self.assertEqual(len([q for q in queries if q.lstrip().upper().startswith('SELECT')]),1)
 
+    def test_map_geometry_listing_and_detail_share_identity(self):
+        with self.driver.connect(True) as c:
+            c.execute("UPDATE roads SET coordinate_system='GCJ-02' WHERE road_id=?",(RID,))
+        listing=self.driver.listing()['items'][0]
+        detail=self.driver.detail(RID,'replay',iso(AT))
+        self.assertEqual(listing['id'],detail['id'])
+        self.assertEqual(listing['geometry'],detail['geometry'])
+        self.assertIsNotNone(listing['geometry'])
+        with self.driver.connect() as c:
+            self.assertEqual(c.execute('SELECT polyline FROM roads WHERE road_id=?',(RID,)).fetchone()[0],'121,31;122,32')
+
 if __name__=='__main__':unittest.main()

@@ -9,6 +9,7 @@ page.on('pageerror', e => errors.push(e.message));
 const sid = 'r_' + 'a'.repeat(24), other = 'r_' + 'b'.repeat(24);
 const at = '2026-12-03T06:30:59.999999Z';
 const roads = [sid, other].map((id, i) => ({ id, name: '联调测试路', direction: i ? '南向测试段' : '北向测试段', section: id.slice(-8), model_state: 'ready', model_quality: 'held_out_evaluated', window_steps: 6, last_seen_at: at }));
+roads.forEach((road, i) => { road.geometry = { type: 'LineString', coordinates: [[121.42+i*.02,31.10],[121.43+i*.02,31.11]] }; });
 const boot = { agent_ready: true, agent_notice: '离线界面测试', horizons: [0,5,10,15,20,25,30], road_count: 2, observation_count: 24, data_start: at, data_end: at, replay_at: at, model_version: 'fixture', coordinate_system: 'unverified' };
 function detail(id, mode) {
   const r = roads.find(r => r.id === id);
@@ -44,7 +45,16 @@ await page.route('**/api/**', async route => {
 const check = text => console.log('PASS '+text);
 try {
   await page.goto(process.env.APP_URL || 'http://127.0.0.1:5186/',{waitUntil:'domcontentloaded'});
-  await page.getByRole('button',{name:'选择联调测试路 北向测试段',exact:true}).click();
+  await page.getByLabel('路见欢迎页').waitFor();
+  assert.equal(await page.locator('.connected-roads').count(),0);
+  assert.equal(await page.locator('.connected-detail').count(),0);
+  assert.ok(await page.getByLabel('向路见提问').isVisible());
+  check('welcome shows Lujian branding and composer without a road list');
+  await page.getByRole('button',{name:'地图选择联调测试路 · 南向测试段 · 区段 bbbbbbbb',exact:true}).click();
+  await page.getByRole('article',{name:'所选道路详情'}).getByText('南向测试段',{exact:true}).waitFor();
+  assert.equal(await page.locator('.traffic-road-hit').count(),2);
+  check('map road selection loads the exact segment detail');
+  await page.getByRole('button',{name:'地图选择联调测试路 · 北向测试段 · 区段 aaaaaaaa',exact:true}).press('Enter');
   await page.getByText('数据不可靠，暂停判断。',{exact:true}).waitFor();
   assert.equal(await page.locator('.connected-forecast-values button').count(),0);
   check('live unavailable data does not invent predictions');
@@ -72,6 +82,14 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.connected-chat-message.assistant').length===1);
   assert.equal(recoveryRequests,2);
   check('expired session is rebuilt exactly once without duplicated questions');
+  await page.getByRole('button',{name:'返回欢迎页',exact:true}).click();
+  await page.getByLabel('路见欢迎页').waitFor();
+  assert.equal(await page.locator('.connected-detail').count(),0);
+  await page.getByLabel('向路见提问').fill('首页提问'); await page.getByRole('button',{name:'发送',exact:true}).click();
+  await page.locator('.connected-chat-message.assistant').waitFor();
+  assert.equal(await page.locator('.connected-detail').count(),0);
+  assert.equal(await page.getByLabel('路见欢迎页').count(),0);
+  check('home restores welcome; chat alone does not open the road detail');
   await page.setViewportSize({width:390,height:844});
   await page.locator('.mobile-switch').getByRole('button',{name:'查看地图',exact:true}).click();
   assert.equal(await page.locator('.connected-map-wrap').isVisible(),true);
