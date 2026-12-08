@@ -9,9 +9,10 @@ import pandas as pd
 
 from .data import PredictionError, parse_time
 from .prediction import Predictor
+from .paths import default_csv
 
 BASE = Path(__file__).resolve().parents[1]
-DEFAULT_CSV = BASE.parent / "traffic_training_data" / "traffic_observations.csv"
+DEFAULT_CSV = default_csv(BASE)
 
 
 def save_result(path: Path, result):

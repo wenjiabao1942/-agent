@@ -8,9 +8,10 @@ from pathlib import Path
 from .data import PredictionError
 from .training import train_all, write_json, TrainConfig
 from .prediction import Predictor
+from .paths import default_csv
 
 BASE = Path(__file__).resolve().parents[1]
-DEFAULT_CSV = BASE.parents[1] / "traffic_training_data" / "traffic_observations.csv"
+DEFAULT_CSV = default_csv(BASE)
 
 
 def main():

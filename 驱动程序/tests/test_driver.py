@@ -31,7 +31,9 @@ class DriverChecks(unittest.TestCase):
             c.commit()
         self.driver=Driver(self.root,self.db);self.driver.initialize()
 
-    def tearDown(self):self.temp.cleanup()
+    def tearDown(self):
+        self.driver.close()
+        self.temp.cleanup()
 
     def prediction(self,at=AT):
         origin=at.replace(second=0,microsecond=0)
@@ -63,10 +65,10 @@ class DriverChecks(unittest.TestCase):
     def test_failed_metadata_insert_rolls_back_six_rows(self):
         self.driver.publish(RID,self.prediction(),'replay')
         with self.driver.connect(True) as c:
-            c.execute("CREATE TRIGGER fail_meta BEFORE INSERT ON driver_forecast_meta BEGIN SELECT RAISE(ABORT,'failure'); END")
+            c.execute("CREATE TRIGGER fail_meta BEFORE INSERT ON driver_replay_meta BEGIN SELECT RAISE(ABORT,'failure'); END")
         with self.assertRaises(sqlite3.IntegrityError):self.driver.publish(RID,self.prediction(AT+timedelta(minutes=5)),'replay')
         with self.driver.connect() as c:
-            rows=list(c.execute('SELECT issued_at FROM latest_forecasts'));self.assertEqual(len(rows),6)
+            rows=list(c.execute('SELECT issued_at FROM driver_replay_forecasts'));self.assertEqual(len(rows),6)
             self.assertTrue(all(r[0]==iso(AT.replace(second=0)) for r in rows))
 
     def test_older_task_cannot_overwrite(self):
@@ -94,5 +96,90 @@ class DriverChecks(unittest.TestCase):
         self.driver.publish(RID,self.prediction(),'replay');bad=self.prediction();bad['predictions'].pop()
         with self.assertRaises(ValueError):self.driver.publish(RID,bad,'replay')
         self.assertEqual(len(self.driver.detail(RID,'replay',iso(AT))['forecast']),6)
+
+
+    def test_empty_database_bootstrap_is_valid(self):
+        with self.driver.connect(True) as c:
+            c.execute('DELETE FROM observations')
+        boot = self.driver.boot()
+        self.assertEqual(boot['observation_count'], 0)
+        self.assertIsNone(boot['replay_at'])
+        with self.assertRaises(ValueError): self.driver.detail(RID, 'replay')
+
+    def test_new_road_appears_without_restart(self):
+        with self.driver.connect(True) as c:
+            c.execute('INSERT INTO roads VALUES(?,?,?,?,?)', ('new_road','New Road','North','unverified',None))
+        listing = self.driver.listing()
+        self.assertEqual(listing['total'], 2)
+        self.assertIn('new_road', self.driver.road_by_id)
+
+    def test_new_ambiguity_is_detected_on_refresh(self):
+        with self.driver.connect(True) as c:
+            c.execute('INSERT INTO roads VALUES(?,?,?,?,?)', ('another','Test Road','A to B','unverified',None))
+        self.assertTrue(all(r['model_state'] == 'ambiguous_identity' for r in self.driver.listing()['items']))
+
+    def test_replay_never_overwrites_live(self):
+        self.driver.publish(RID, self.prediction(), 'live')
+        self.driver.publish(RID, self.prediction(AT-timedelta(minutes=5)), 'replay')
+        with self.driver.connect() as c:
+            live, live_meta = self.driver.read_publication(c, RID, 'live')
+            replay, _ = self.driver.read_publication(c, RID, 'replay')
+        self.assertEqual(len(live), 6); self.assertEqual(len(replay), 6)
+        self.assertEqual(live[0]['issued_at'], iso(AT.replace(second=0)))
+        self.assertEqual(json.loads(live_meta['payload_json'])['forecast_origin'], iso(AT.replace(second=0)))
+
+    def test_legacy_replay_is_migrated_without_losing_rows(self):
+        self.driver.publish(RID, self.prediction(), 'live')
+        with self.driver.connect(True) as c:
+            c.execute("UPDATE driver_forecast_meta SET mode='replay'")
+        self.driver.initialize(); self.driver.initialize()
+        with self.driver.connect() as c:
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM latest_forecasts').fetchone()[0], 0)
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM driver_replay_forecasts').fetchone()[0], 6)
+        self.assertEqual(self.driver.detail(RID,'replay',iso(AT))['forecast_state'],'available')
+
+    def test_corrupted_prediction_batch_is_not_rendered(self):
+        self.driver.publish(RID, self.prediction(), 'replay')
+        with self.driver.connect(True) as c:
+            c.execute('UPDATE driver_replay_forecasts SET speed_kmh=99 WHERE step=3')
+        d=self.driver.detail(RID,'replay',iso(AT))
+        self.assertEqual(d['forecast_state'],'invalid_batch'); self.assertEqual(d['forecast'],[])
+
+    def test_future_record_is_not_hidden_in_live_view(self):
+        with self.driver.connect(True) as c:
+            c.execute('INSERT INTO observations VALUES(?,?,?,?,?,?)', (RID,iso(datetime.now(UTC)+timedelta(days=1)),40,'present',99,0))
+        d=self.driver.detail(RID,'live')
+        self.assertEqual(d['forecast_state'],'future_timestamp'); self.assertIsNone(d['speed'])
+
+    def test_same_timestamp_new_batch_triggers_watch(self):
+        from unittest.mock import patch
+        from driver import watch
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None): return AT
+        outer=self
+        class Stop:
+            count=0
+            def is_set(self): return self.count >= 2
+            def wait(self, seconds):
+                if self.count == 0:
+                    with outer.driver.connect(True) as c:
+                        c.execute('INSERT INTO observations VALUES(?,?,?,?,?,?)',(RID,iso(AT),31,'present',99,0))
+                self.count += 1
+        with patch('driver.datetime',Clock), patch.object(self.driver,'compute',return_value=(None,'test')) as compute:
+            watch(self.driver,Stop())
+        self.assertEqual(compute.call_count,2)
+
+    def test_listing_uses_one_select_statement(self):
+        from contextlib import contextmanager
+        original=self.driver.connect;queries=[]
+        @contextmanager
+        def traced(write=False):
+            with original(write) as c:
+                c.set_trace_callback(queries.append)
+                yield c
+        self.driver.connect=traced
+        self.driver.listing()
+        self.assertEqual(len([q for q in queries if q.lstrip().upper().startswith('SELECT')]),1)
 
 if __name__=='__main__':unittest.main()

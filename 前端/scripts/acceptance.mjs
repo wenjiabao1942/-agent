@@ -1,116 +1,88 @@
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome', headless: true });
+
+// Deterministic UI fixtures only. No DeepSeek request or production database mutation.
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge', headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-const errors = [], checks = [];
-let tiles = 0;
+const errors = [];
 page.on('pageerror', e => errors.push(e.message));
-page.on('response', r => { if (r.ok() && /tiles.openfreemap.org\/planet\/.*\.pbf/.test(r.url())) tiles++; });
-await mkdir('test-results', { recursive: true });
-const check = name => { checks.push(name); console.log(`PASS ${name}`); };
-const contains = async (loc, text) => assert.ok((await loc.innerText()).includes(text), `Expected ${text}`);
-const detail = () => page.locator('.map-detail');
-async function ask(text) {
-  const count = await page.locator('.assistant-message').count();
-  await page.getByRole('textbox', { name: '向出行助手提问' }).fill(text);
-  await page.getByRole('button', { name: '发送问题', exact: true }).click();
-  await page.waitForFunction(n => document.querySelectorAll('.assistant-message').length === n + 1, count);
-  return page.locator('.assistant-message').last();
+const sid = 'r_' + 'a'.repeat(24), other = 'r_' + 'b'.repeat(24);
+const at = '2026-12-03T06:30:59.999999Z';
+const roads = [sid, other].map((id, i) => ({ id, name: '联调测试路', direction: i ? '南向测试段' : '北向测试段', section: id.slice(-8), model_state: 'ready', model_quality: 'held_out_evaluated', window_steps: 6, last_seen_at: at }));
+const boot = { agent_ready: true, agent_notice: '离线界面测试', horizons: [0,5,10,15,20,25,30], road_count: 2, observation_count: 24, data_start: at, data_end: at, replay_at: at, model_version: 'fixture', coordinate_system: 'unverified' };
+function detail(id, mode) {
+  const r = roads.find(r => r.id === id);
+  const unavailable = mode === 'live';
+  return { ...r, mode, reference_at: at, observed_at: at, speed: unavailable ? null : 30, r: unavailable ? null : .6,
+    reference_speed: 50, status: unavailable ? 'missing' : 'slow', data_state: unavailable ? 'unreliable' : 'complete',
+    forecast_state: unavailable ? 'data_unreliable' : 'available', warnings: unavailable ? ['数据不可靠，暂停判断。'] : [],
+    reason_notice: '没有已核实的事件证据。', coordinate_system: 'unverified', geometry: null, tti: null, duration: null,
+    history: unavailable ? [] : [{ at: '2026-12-03T06:25:00Z', speed: 28, source_at: '2026-12-03T06:25:08Z' }, { at, speed: 30, source_at: at }],
+    forecast: unavailable ? [] : [5,10,15,20,25,30].map((minutes, i) => ({ minutes, speed: 31+i, r: (31+i)/50, status: 'slow', low: null, high: null, target_at: new Date(Date.parse('2026-12-03T06:30:00Z')+minutes*60000).toISOString() })) };
 }
-async function load() {
-  await page.goto(process.env.APP_URL || 'http://127.0.0.1:5173/', { waitUntil: 'domcontentloaded' });
-  await page.locator('.road-map-label').first().waitFor();
-  assert.equal(await page.locator('.road-map-label').count(), 5);
-}
+let empty = false, expireNext = false, recoveryRequests = 0, holdDetails = false, releaseDetail;
+await page.route('https://tiles.openfreemap.org/**', route => route.abort());
+await page.route('**/api/**', async route => {
+  const url = new URL(route.request().url());
+  const reply = (value, status=200) => route.fulfill({ status, contentType:'application/json', body:JSON.stringify(value) });
+  if (url.pathname === '/api/bootstrap') return reply(empty ? { ...boot, road_count:0, observation_count:0, replay_at:null, data_start:null, data_end:null } : boot);
+  if (url.pathname === '/api/roads') return reply({ items:empty ? [] : roads, total:empty ? 0 : 2 });
+  if (url.pathname.startsWith('/api/roads/')) {
+    if (holdDetails) await new Promise(resolve => { releaseDetail = resolve; });
+    return reply(detail(url.pathname.split('/').at(-1),url.searchParams.get('mode'))).catch(() => {});
+  }
+  if (url.pathname === '/api/agent/chat') {
+    const body = route.request().postDataJSON();
+    if (body.text === '追问测试') recoveryRequests++;
+    if (expireNext && body.session_id) { expireNext=false; return reply({error:'会话已失效',code:'SESSION_EXPIRED'},400); }
+    return reply({ session_id:'B'.repeat(24), text:'依据查询数据返回的离线测试回答。', segment_ids:[body.selected_segment_id || sid],
+      evidence_ids:['fixture-evidence'], tool_calls:['traffic_get_segment_context'], cards:[detail(body.selected_segment_id || sid,body.mode)], candidates:[], data_mode:body.mode,reference_at:at,guarded:false });
+  }
+  if (url.pathname === '/api/backtest/latest') return reply({ metrics:[] });
+  return reply({error:'unexpected test route'},404);
+});
+const check = text => console.log('PASS '+text);
 try {
-  await load();
-  await page.waitForFunction(() => !document.querySelector('.tile-notice'), null, { timeout: 35000 }).catch(() => {});
-  if (process.env.REQUIRE_ONLINE_MAP === '1') {
-    assert.ok(tiles > 0, 'Real vector tiles must load in online verification');
-    assert.equal(await page.locator('.tile-notice').count(), 0);
-    check('online basemap loads real vector tiles');
-  }
-  await page.screenshot({ path: 'test-results/desktop-home.png', fullPage: true, animations: 'disabled' });
-  await contains(page.locator('.leaflet-control-attribution'), 'OpenStreetMap');
-  check('five genuine road overlays and visible attribution');
-  const reply = await ask('七莘路半小时后如何');
-  await contains(reply, '24 km/h'); await contains(detail(), '七莘路'); await contains(detail(), '北向');
-  assert.equal((await detail().locator('.detail-metrics strong').first().innerText()).replace(/\s/g, ''), '24km/h');
-  await reply.locator('.forecast-chart canvas').waitFor();
-  await page.waitForTimeout(450);
-  await page.screenshot({ path: 'test-results/desktop-forecast.png', fullPage: true, animations: 'disabled' });
-  check('qixin road, direction and 30-minute forecast agree');
-  for (const [h, speed] of [[15, 18], [30, 24], [60, 35]]) {
-    await page.locator('.horizon-control').getByRole('button', { name: `+${h} 分钟`, exact: true }).click();
-    await contains(detail().locator('.detail-metrics').first(), `${speed}`);
-    await contains(reply.locator('.forecast-tabs .active'), `${h}`);
-    await contains(reply.locator('.answer-text'), `${h} 分钟后`);
-    await contains(reply.locator('.answer-text'), `约 ${speed} km/h`);
-    await contains(reply.locator('.forecast-values .active'), `${speed}`);
-  }
-  check('15 / 30 / 60-minute controls synchronize map and cards');
-  await page.locator('.road-map-label').filter({ hasText: '吴中路' }).click({ force: true });
-  await contains(detail(), '吴中路');
-  const followup = await ask('那半小时后呢');
-  await contains(followup, '吴中路东向'); await contains(followup, '35 km/h');
-  check('map selection replaces follow-up context');
-  const advice = await ask('出行建议');
-  await advice.locator('summary').first().click();
-  await contains(advice.locator('details').first(), '依据：');
-  await advice.getByRole('button', { name: '有帮助', exact: true }).click();
-  assert.equal(await advice.getByRole('button', { name: '有帮助', exact: true }).getAttribute('aria-pressed'), 'true');
-  check('advice evidence and feedback work');
-  await page.getByLabel('切换演示场景').selectOption('missing');
-  const missing = await ask('七莘路半小时后呢');
-  await contains(missing, '暂停');
-  assert.equal(await detail().locator('.forecast-chart').count(), 0);
-  assert.equal(await detail().locator('.status-badge').innerText(), '数据缺失');
-  assert.equal(await missing.locator('.forecast-values').count(), 0);
-  check('missing data never appears free and never produces forecasts');
-  const unsupported = await ask('帮我导航去机场');
-  await contains(unsupported, '暂不支持导航');
-  assert.equal(await unsupported.locator('.road-card').count(), 0);
-  check('unsupported navigation stays within scope');
-  await page.getByLabel('切换演示场景').selectOption('peak');
-  await page.getByRole('textbox', { name: '向出行助手提问' }).fill('七莘路未来走势');
-  await page.getByRole('button', { name: '发送问题', exact: true }).click();
-  await page.getByLabel('切换演示场景').selectOption('recovery');
-  await page.waitForTimeout(1700);
-  assert.equal(await page.locator('.assistant-message').count(), 0);
-  assert.equal(await page.locator('.processing').count(), 0);
-  check('scene change cancels pending answers');
-  await page.getByRole('button', { name: '开启新对话' }).click();
-  assert.equal(await page.locator('.chat-scroll').evaluate(el => el.scrollTop), 0);
-  await contains(await ask('那半小时后呢'), '你想了解哪条道路');
-  check('new conversation clears context and asks for a road');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: '开启新对话' }).click();
-  await page.screenshot({ path: 'test-results/mobile-home.png', fullPage: true, animations: 'disabled' });
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  await contains(await ask('漕宝路半小时后怎么样'), '漕宝路东向');
-  await page.locator('.mobile-switch').getByRole('button', { name: '查看地图' }).click();
-  await contains(detail(), '漕宝路');
-  await page.screenshot({ path: 'test-results/mobile-map.png', fullPage: true, animations: 'disabled' });
-  await page.locator('.mobile-switch').getByRole('button', { name: '与 Agent 对话' }).click();
-  await contains(await ask('那一小时后呢'), '43 km/h');
-  await page.screenshot({ path: 'test-results/mobile-chat.png', fullPage: true, animations: 'disabled' });
-  check('mobile tabs retain road, direction, question and horizon');
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.route('https://tiles.openfreemap.org/**', route => route.abort());
-  await load();
-  await page.getByRole('button', { name: '重试', exact: true }).waitFor({ timeout: 22000 });
-  await contains(await ask('七莘路半小时后呢'), '24 km/h');
-  await contains(detail(), '七莘路');
-  check('basemap failure retains road overlays and chat');
-  await page.unroute('https://tiles.openfreemap.org/**');
-  await page.getByRole('button', { name: '重试', exact: true }).click();
-  assert.equal(await page.locator('.road-map-label').count(), 5);
-  check('map retry retains selected road');
-  assert.deepEqual(errors, []);
-  await writeFile('test-results/ui-report.json', JSON.stringify({ checks, pageErrors: errors, successfulVectorRequests: tiles }, null, 2));
-  console.log(JSON.stringify({ passed: checks.length, pageErrors: errors, successfulVectorRequests: tiles }));
-} catch (error) {
-  await page.screenshot({ path: 'test-results/failure.png', fullPage: true, animations: 'disabled' });
-  throw error;
+  await page.goto(process.env.APP_URL || 'http://127.0.0.1:5186/',{waitUntil:'domcontentloaded'});
+  await page.getByRole('button',{name:'选择联调测试路 北向测试段',exact:true}).click();
+  await page.getByText('数据不可靠，暂停判断。',{exact:true}).waitFor();
+  assert.equal(await page.locator('.connected-forecast-values button').count(),0);
+  check('live unavailable data does not invent predictions');
+  await page.getByLabel('数据查看模式').selectOption('replay');
+  await page.locator('.connected-forecast-values button').last().waitFor();
+  assert.equal(await page.locator('.connected-forecast-values button').count(),6);
+  await page.getByRole('button',{name:'+30分',exact:true}).click();
+  assert.ok((await page.locator('.detail-metrics').innerText()).includes('36.0'));
+  check('six actual supported horizons update the displayed speed');
+  holdDetails = true;
+  const updating = page.waitForRequest(r => r.url().includes('/api/roads/'+sid));
+  await page.getByRole('button',{name:'刷新数据',exact:true}).click(); await updating;
+  await page.getByText('正在更新，暂显示上次查询结果…',{exact:true}).waitFor();
+  assert.equal(await page.locator('.connected-detail').count(),1);
+  holdDetails=false;releaseDetail();
+  await page.getByText('正在更新，暂显示上次查询结果…',{exact:true}).waitFor({state:'hidden'});
+  check('background refresh retains the detail instead of flashing blank');
+  await page.getByLabel('向路见提问').fill('查询测试'); await page.getByRole('button',{name:'发送',exact:true}).click();
+  await page.locator('.connected-chat-message.assistant').waitFor();
+  assert.ok((await page.locator('.connected-chat-evidence').innerText()).includes('证据'));
+  check('chat renders returned answer and trusted source cards');
+  expireNext=true;
+  await page.getByLabel('向路见提问').fill('追问测试'); await page.getByRole('button',{name:'发送',exact:true}).click();
+  await page.getByText('服务中的旧会话已失效，已重新建立对话；此前上下文不再沿用。',{exact:true}).waitFor();
+  await page.waitForFunction(() => document.querySelectorAll('.connected-chat-message.assistant').length===1);
+  assert.equal(recoveryRequests,2);
+  check('expired session is rebuilt exactly once without duplicated questions');
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('.mobile-switch').getByRole('button',{name:'查看地图',exact:true}).click();
+  assert.equal(await page.locator('.connected-map-wrap').isVisible(),true);
+  await page.locator('.mobile-switch').getByRole('button',{name:'道路数据',exact:true}).click();
+  assert.ok(await page.locator('.connected-data').isVisible());
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+  check('mobile data/map switch preserves the selected road without horizontal overflow');
+  empty=true;await page.reload({waitUntil:'domcontentloaded'});
+  await page.getByText('尚未导入观测数据，当前没有可用路况，历史回放暂不可用。',{exact:true}).waitFor();
+  assert.equal(await page.locator('option[value="replay"]').isDisabled(),true);
+  check('empty database is an explicit state rather than a startup failure');
+  assert.deepEqual(errors,[]);
+  check('no browser runtime errors; no paid API requests');
 } finally { await browser.close(); }

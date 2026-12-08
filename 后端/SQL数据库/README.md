@@ -12,6 +12,7 @@
 | tool_dispatch.py | api_server.py依赖的只读工具分发代码 |
 | tools.json | tool_dispatch.py运行时读取的工具定义，不能当测试文件删除 |
 | schema.sql | 初始化与迁移所需的表结构，不能删除 |
+| migrations/ | 旧版本数据库升级使用的独立 SQL 文件，不能删除 |
 | 启动查询接口.cmd | 双击启动SQL子程序查询服务 |
 | README.md | 使用方式及完整接口说明 |
 
@@ -28,6 +29,8 @@
 - 历史采集时间范围（UTC）：2026-11-05T06:58:09.742049+00:00 至 2026-12-03T07:00:08.524117+00:00。
 
 基础业务表为roads、observations、latest_forecasts；source_snapshots保留来源追溯，road_identities保存固定区段与外部身份的映射。数据库还可能有驱动程序创建的driver_forecast_meta、driver_runs、driver_state，分别用于预测元信息、回测摘要及查看时刻；它们属于系统数据，不是目录里的测试垃圾。
+
+新版驱动另有 driver_replay_forecasts 和 driver_replay_meta，用于历史回放预测及元信息，与实时 latest_forecasts / driver_forecast_meta 隔离。上面的整理数量不代表迁移后的固定行数，不要仅凭数量差异删除表或重导数据。
 
 ## 启动和查看
 

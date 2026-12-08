@@ -14,10 +14,11 @@ from pydantic import BaseModel, Field, ConfigDict, field_validator
 
 from .data import PredictionError, parse_time
 from .prediction import Predictor
+from .paths import default_csv
 from .repositories import CSVRepository, SQLRepository
 
 BASE = Path(__file__).resolve().parents[1]
-DEFAULT_CSV = BASE.parents[1] / "traffic_training_data" / "traffic_observations.csv"
+DEFAULT_CSV = default_csv(BASE)
 logger = logging.getLogger(__name__)
 
 

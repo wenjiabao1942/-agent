@@ -133,4 +133,22 @@ class AgentChecks(unittest.TestCase):
         self.agent.injected_client=LoopClient();r=self.agent.chat({'text':'东川路怎样？','mode':'replay'})
         self.assertEqual(r['tool_calls'],['traffic_search_road_segments']);self.assertEqual(len(r['segment_ids']),2)
 
+    def test_source_road_numbers_are_not_treated_as_measurements(self):
+        from agent_service import numeric_claim_text
+        from types import SimpleNamespace
+        adapter=SimpleNamespace(cards={'x':{'name':'测试G60道路','direction':'从Ｓ４到终点'}})
+        masked=numeric_claim_text('测试G60道路，从S4到终点，速度999km/h。G99未核验。',{},adapter)
+        self.assertNotIn('G60',masked);self.assertNotIn('S4',masked)
+        self.assertIn('999km/h',masked);self.assertIn('G99',masked)
+
+    def test_expired_session_has_machine_readable_error(self):
+        previous=self.d.agent;self.d.agent=self.agent
+        try:
+            raw=json.dumps(dict(self.body,session_id='A'*24)).encode();statuses=[]
+            body=b''.join(App(self.d)({'REQUEST_METHOD':'POST','PATH_INFO':'/api/agent/chat','CONTENT_TYPE':'application/json',
+                'CONTENT_LENGTH':str(len(raw)),'wsgi.input':io.BytesIO(raw)},lambda s,h:statuses.append(s)))
+            self.assertTrue(statuses[0].startswith('400'))
+            self.assertEqual(json.loads(body)['code'],'SESSION_EXPIRED')
+        finally:self.d.agent=previous
+
 if __name__=='__main__':unittest.main()

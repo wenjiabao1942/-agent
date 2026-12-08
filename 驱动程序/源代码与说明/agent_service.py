@@ -11,6 +11,7 @@ import sqlite3
 import sys
 import threading
 import time
+import unicodedata
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -126,8 +127,8 @@ def adapter_for(driver,mode,reference):
                 availability=translated.get(d['forecast_state'],d['forecast_state'])
                 forecast={'availability':availability,'points':[],'model_quality':d['model_quality'],
                           'model_warnings':list(d['warnings']),'model_version':None,'publication_input_quality':'unknown'}
-                row=conn.execute('SELECT payload_json FROM driver_forecast_meta WHERE road_id=?',(sid,)).fetchone() if conn.execute("SELECT 1 FROM sqlite_master WHERE name='driver_forecast_meta'").fetchone() else None
-                published=json.loads(row[0]) if row else None
+                _,row=proxy.read_publication(conn,sid,mode)
+                published=json.loads(row['payload_json']) if row else None
                 if published:
                     forecast['publication_input_quality']=published.get('quality',{}).get('status','unknown')
                     forecast['model_version']=published.get('model_version')
@@ -196,6 +197,28 @@ pointer为JSON Pointer，用0起始数组下标。不要填写用户看不懂的
 '''
 
 
+def numeric_claim_text(text, evidence, adapter):
+    """Mask only sourced road labels, never user-supplied numbers or physical quantities."""
+    labels = set()
+    for card in adapter.cards.values():
+        labels.update(v for v in (card.get('name'), card.get('direction')) if isinstance(v,str) and v)
+    for packet in evidence.values():
+        data = packet.get('data') or {}
+        candidates = [data.get('road', {})]
+        candidates.extend(i.get('road',i) for i in data.get('items',[]) if isinstance(i,dict))
+        for road in candidates:
+            labels.update(v for v in (road.get('name'),road.get('direction')) if isinstance(v,str) and v)
+    normalized = unicodedata.normalize('NFKC',text)
+    names = {unicodedata.normalize('NFKC',v) for v in labels}
+    # Allow identifiers such as G60/S4 only if present in an actual returned road label.
+    identifiers = set()
+    for label in names:
+        identifiers.update(re.findall(r'(?<![A-Za-z0-9])[A-Z]{1,3}\d{1,4}(?![A-Za-z0-9])',label))
+    for label in sorted(names | identifiers,key=len,reverse=True):
+        normalized = normalized.replace(label,'')
+    return normalized
+
+
 class AgentCoordinator:
     def __init__(self,driver,client=None):
         self.driver=driver;self.root=driver.root;self.injected_client=client
@@ -204,6 +227,11 @@ class AgentCoordinator:
         path=self.root/'agent设置/agent_config.json'
         try:self.config=json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
         except (OSError,ValueError):self.config={'enabled':False}
+
+    def close(self):
+        if self._provider is not None:
+            self._provider.http.close()
+            self._provider = None
 
     def client(self):
         if self.injected_client is not None:return self.injected_client
@@ -230,10 +258,12 @@ class AgentCoordinator:
         if body.get('at') is not None and not isinstance(body['at'],str):raise ValueError('回放时间格式错误')
 
     def chat(self,body):
+        self.driver.refresh_roads()
         self.validate(body)
         if not self.status():raise AgentError('Agent配置或密钥尚未准备好，请检查agent设置目录')
         mode=body.get('mode','live');ref=self.driver.reference(mode,body.get('at'))
         now=datetime.now(timezone.utc)
+        if ref is None: raise ValueError('尚未导入观测，无法进行历史回放问答')
         if ref>now:raise ValueError('回放参考时间不能在未来')
         with self.lock:
             self.sessions={k:v for k,v in self.sessions.items() if time.monotonic()-v['touched']<7200 or v['lock'].locked()}
@@ -317,6 +347,7 @@ class AgentCoordinator:
                     if value:known.add(value)
         if any(e not in evidence for e in used) or any(i not in known for i in ids):raise AgentError('回答中的道路或证据无法核实，请重试')
         text=answer['answer'];cards=[adapter.cards[i] for i in ids if i in adapter.cards]
+        number_text=numeric_claim_text(text,evidence,adapter)
         specific=bool(re.search(r'这段路|这条路|现在|当前|半小时后|分钟后',question))
         if selected in adapter.cards and specific and kind not in ('history','clarify'):
             card=adapter.cards[selected]
@@ -348,7 +379,7 @@ class AgentCoordinator:
                     allowed.update(re.findall(r'\d+(?:\.\d+)?',value))
                     try:allowed.update(re.findall(r'\d+',datetime.fromisoformat(value.replace('Z','+00:00')).astimezone(timezone(timedelta(hours=8))).strftime('%Y-%m-%d %H:%M:%S')))
                     except ValueError:pass
-            if unsupported_speed or any(n not in allowed for n in re.findall(r'\d+(?:\.\d+)?',text)):raise AgentError('历史回答的数字没有对应证据，请重试')
+            if unsupported_speed or any(n not in allowed for n in re.findall(r'\d+(?:\.\d+)?',number_text)):raise AgentError('历史回答的数字没有对应证据，请重试')
         if selected in adapter.cards and not cards and kind not in ('knowledge','history','clarify','unsupported'):cards=[adapter.cards[selected]];ids=[selected]
         if kind not in ('knowledge','history','clarify','unsupported'):
             if not cards or not used:raise AgentError('具体路况回答缺少有效工具证据，请重试')
@@ -371,7 +402,7 @@ class AgentCoordinator:
                         converted=datetime.fromisoformat(value.replace('Z','+00:00')).astimezone(timezone(timedelta(hours=8)))
                         allowed.update(re.findall(r'\d+',converted.strftime('%Y-%m-%d %H:%M:%S')))
                     except ValueError:pass
-            if unsupported_speed or any(n not in allowed for n in re.findall(r'\d+(?:\.\d+)?',text)):
+            if unsupported_speed or any(n not in allowed for n in re.findall(r'\d+(?:\.\d+)?',number_text)):
                 c=cards[0];text=f"{c['name']}（{c['direction']}）"
                 text+=f"最新有效速度约{c['speed']:.1f}公里/小时。" if c['speed'] is not None else '当前采集数据有缺失。'
                 if c['forecast']:

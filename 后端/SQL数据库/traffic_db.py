@@ -211,9 +211,7 @@ class TrafficDB(IdentityMixin):
                 conn.execute('PRAGMA foreign_keys=OFF')
                 try:
                     conn.execute('BEGIN IMMEDIATE')
-                    ddl = (BASE / 'schema.sql').read_text(encoding='utf-8')
-                    table = ddl[ddl.index('CREATE TABLE IF NOT EXISTS roads ('):ddl.index('CREATE INDEX')]
-                    conn.execute(table.replace('IF NOT EXISTS roads', 'roads_v2'))
+                    conn.execute((BASE / 'migrations' / '001_roads_v2.sql').read_text(encoding='utf-8'))
                     conn.execute("""INSERT INTO roads_v2 SELECT road_id,region,name,direction,lcodes,
                         polyline,coordinate_system,?,first_seen_at,last_seen_at FROM roads""",(now_iso(),))
                     conn.execute('DROP TABLE roads')
@@ -242,6 +240,8 @@ class TrafficDB(IdentityMixin):
         response = payload.get('response')
         if not isinstance(region, str) or not region.strip() or not isinstance(response, dict):
             raise DataError('需要 region 和 response 对象')
+        if payload.get('rectangle') is not None and not isinstance(payload['rectangle'],str):
+            raise DataError('rectangle必须是字符串或null')
         raw = json_text(payload).encode('utf-8')
         digest = hashlib.sha256(raw).hexdigest()
         key = source_key or f'sha256:{digest}'
@@ -251,6 +251,8 @@ class TrafficDB(IdentityMixin):
         info = response.get('trafficinfo', {})
         if not isinstance(info, dict):
             info = {}
+        if info.get('description') is not None and not isinstance(info['description'],str):
+            raise DataError('trafficinfo.description必须是字符串或null')
         items = info.get('roads', []) if api_status == '1' else []
         if not isinstance(items, list):
             raise DataError('trafficinfo.roads 必须是数组')

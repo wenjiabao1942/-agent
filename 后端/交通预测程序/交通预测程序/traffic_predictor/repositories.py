@@ -77,12 +77,28 @@ class SQLRepository:
         For high-volume/concurrent ingestion use a dialect-specific transactional upsert.
         """
         f = normalize(frame).drop_duplicates(["road_name", "direction", "timestamp"], keep="last")
+        rows = f.to_dict("records")
+        if not rows:
+            return 0
+        for row in rows:
+            row["timestamp"] = row["timestamp"].tz_convert("UTC").to_pydatetime()
+            if pd.isna(row["speed_kmh"]):
+                row["speed_kmh"] = None
+        dialect = self.engine.dialect.name
+        if dialect in ("sqlite", "postgresql"):
+            if dialect == "sqlite":
+                from sqlalchemy.dialects.sqlite import insert as dialect_insert
+            else:
+                from sqlalchemy.dialects.postgresql import insert as dialect_insert
+            statement = dialect_insert(observations).on_conflict_do_nothing(
+                index_elements=["road_name", "direction", "timestamp"])
+            with self.engine.begin() as conn:
+                result = conn.execute(statement, rows)
+                return result.rowcount
+        # Retain the portable fallback for other supported SQLAlchemy dialects.
         added = 0
         with self.engine.begin() as conn:
-            for row in f.to_dict("records"):
-                row["timestamp"] = row["timestamp"].tz_convert("UTC").to_pydatetime()
-                if pd.isna(row["speed_kmh"]):
-                    row["speed_kmh"] = None
+            for row in rows:
                 exists = select(observations.c.timestamp).where(
                     observations.c.road_name == row["road_name"], observations.c.direction == row["direction"],
                     observations.c.timestamp == row["timestamp"])

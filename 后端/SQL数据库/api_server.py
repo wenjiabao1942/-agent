@@ -5,6 +5,7 @@ import argparse
 import hmac
 import json
 import logging
+import math
 import os
 from socketserver import ThreadingMixIn
 from typing import Any
@@ -82,7 +83,7 @@ class TrafficAPI:
                     road = item['road']
                     try:
                         coords = [[float(c) for c in pair.split(',')] for pair in (road['polyline'] or '').split(';')]
-                        if len(coords) < 2 or any(len(c) != 2 for c in coords):
+                        if len(coords) < 2 or any(len(c) != 2 or not all(math.isfinite(v) for v in c) or not(-180 <= c[0] <= 180 and -90 <= c[1] <= 90) for c in coords):
                             raise ValueError('invalid geometry')
                     except ValueError:
                         coords = []

@@ -9,7 +9,8 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run",
     "test:ui": "node scripts/acceptance.mjs",
-    "data:refresh": "node scripts/extract-roads.mjs"
+    "data:refresh": "node scripts/extract-roads.mjs",
+    "postbuild": "node scripts/build-manifest.mjs"
   },
   "dependencies": {
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",

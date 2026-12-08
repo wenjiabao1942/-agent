@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, MapPin, RefreshCw, Route, Search, ShieldCheck, TrendingUp } from 'lucide-react';
 import ConnectedMap from './ConnectedMap';
 import ConnectedPlot from './ConnectedPlot';
-import { request, chatRequest, displayTime, LABELS, QUALITY, STEPS } from './connected';
+import { request, chatRequest, RequestError, displayTime, LABELS, QUALITY, STEPS } from './connected';
 import type { Bootstrap, Detail, RoadEntry, Step, ChatReply } from './connected';
 import './connected.css';
 
@@ -22,27 +22,42 @@ export default function ConnectedApp() {
   const [report, setReport] = useState<{ metrics: { minutes: number; n: number; mae_kmh: number; baseline_mae_kmh: number }[] } | null>(null);
   const [showReport, setShowReport] = useState(false);
   const detailRef = useRef<HTMLElement>(null);
+  const replayAt = boot?.replay_at ?? null;
+  const connected = boot !== null;
   const [input, setInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
   const [chatError, setChatError] = useState('');
+  const [chatNotice, setChatNotice] = useState('');
+  const detailScope = useRef<string | null>(null);
+  const [detailRefreshError, setDetailRefreshError] = useState('');
   const [messages, setMessages] = useState<{role: 'user' | 'assistant'; text: string; reply?: ChatReply}[]>([]);
   const session = useRef<string | null>(null);
   const chatAbort = useRef<AbortController | null>(null);
   const chatRun = useRef(0);
   const chatEnd = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
-  const resetChat = () => { chatRun.current++; chatAbort.current?.abort(); session.current = null; setChatBusy(false); setMessages([]); setChatError(''); };
+  const resetChat = () => { chatRun.current++; chatAbort.current?.abort(); session.current = null; setChatBusy(false); setMessages([]); setChatError(''); setChatNotice(''); };
   useEffect(() => () => { chatRun.current++; chatAbort.current?.abort(); }, []);
   useEffect(() => { if (messages.length || chatBusy) chatEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, chatBusy]);
   const sendChat = async () => {
     const text = input.trim();
     if (!text || chatBusy || !boot?.agent_ready) return;
+    if (mode === 'replay' && !boot.replay_at) { setChatError('尚未导入观测，无法使用历史回放。'); return; }
     const run = ++chatRun.current; const controller = new AbortController(); chatAbort.current = controller;
     setInput(''); setChatBusy(true); setChatError(''); setMobile('data');
     setMessages(old => [...old, { role: 'user', text }]);
     const timer = window.setTimeout(() => controller.abort(), 75000);
     try {
-      const reply = await chatRequest({ text, session_id: session.current, selected_segment_id: id, mode, ...(mode === 'replay' ? { at: boot.replay_at } : {}) }, controller.signal);
+      const body = { text, session_id: session.current, selected_segment_id: id, mode, ...(mode === 'replay' ? { at: boot.replay_at } : {}) };
+      let reply: ChatReply;
+      try { reply = await chatRequest(body, controller.signal); }
+      catch (e) {
+        if (!(e instanceof RequestError) || e.code !== 'SESSION_EXPIRED' || controller.signal.aborted) throw e;
+        session.current = null;
+        setChatNotice('服务中的旧会话已失效，已重新建立对话；此前上下文不再沿用。');
+        setMessages([{ role: 'user', text }]);
+        reply = await chatRequest({ ...body, session_id: null }, controller.signal);
+      }
       if (run !== chatRun.current) return;
       session.current = reply.session_id;
       setMessages(old => [...old, { role: 'assistant', text: reply.text, reply }]);
@@ -59,16 +74,19 @@ export default function ConnectedApp() {
     return () => controller.abort();
   }, [refresh]);
   useEffect(() => {
-    if (!id || !boot) return;
+    if (!id || !connected) return;
+    if (mode === 'replay' && !replayAt) { setDetail(null); setBusy(false); return; }
     const controller = new AbortController();
-    setBusy(true); setDetail(null); setError('');
+    const scope = `${id}:${mode}:${mode === 'replay' ? replayAt : 'live'}`;
+    if (scope !== detailScope.current) { setDetail(null); detailScope.current = scope; }
+    setBusy(true); setError(''); setDetailRefreshError('');
     const params = new URLSearchParams({ mode });
-    if (mode === 'replay') params.set('at', boot.replay_at);
+    if (mode === 'replay' && replayAt) params.set('at', replayAt);
     request<Detail>(`/api/roads/${encodeURIComponent(id)}?${params}`, controller.signal)
       .then(d => { setDetail(d); setBusy(false); })
-      .catch(e => { if (!controller.signal.aborted) { setError(e.message); setBusy(false); } });
+      .catch(e => { if (!controller.signal.aborted) { setError(e.message); setDetailRefreshError('刷新失败，以下若有数据则来自上一次成功查询，不是刚更新的路况。'); setBusy(false); } });
     return () => controller.abort();
-  }, [id, mode, boot, refresh]);
+  }, [id, mode, replayAt, connected, refresh]);
   useEffect(() => { const timer = window.setInterval(() => setRefresh(x => x + 1), 300000); return () => clearInterval(timer); }, []);
   useEffect(() => { if (detail) detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [detail?.id, mode]);
   const filtered = useMemo(() => roads.filter(r => `${r.name} ${r.direction} ${r.section}`.includes(query.trim())), [roads, query]);
@@ -88,9 +106,10 @@ export default function ConnectedApp() {
       <div className="workspace-bar"><div className="workspace-title"><span className="workspace-tab"><Activity size={16} />道路与预测</span></div>
         <div className="scene-settings"><span className="scene-time">{mode === 'replay' && boot ? displayTime(boot.replay_at) : '实时查询，五分钟更新'}</span>
           <select aria-label="数据查看模式" value={mode} onChange={e => { resetChat(); setMode(e.target.value as 'live' | 'replay'); setStep(0); }}>
-            <option value="live">实时路况</option><option value="replay">历史回测</option>
+            <option value="live">实时路况</option><option value="replay" disabled={!boot?.replay_at}>历史回测</option>
           </select><button className="connected-report-button" onClick={() => void loadReport()}>回测摘要</button></div></div>
       <div className="connected-agent-notice"><ShieldCheck size={15} />{boot?.agent_notice || '正在连接驱动程序…'}</div>
+      {boot && boot.observation_count === 0 && <div className="connected-warning" role="status">尚未导入观测数据，当前没有可用路况，历史回放暂不可用。</div>}
       {error && <div className="connected-error" role="alert">连接失败：{error}。请检查驱动是否启动。<button onClick={() => setRefresh(x => x + 1)}>重试</button></div>}
       <div className="mobile-switch"><button className={mobile === 'data' ? 'active' : ''} onClick={() => setMobile('data')}>道路数据</button><button className={mobile === 'map' ? 'active' : ''} onClick={() => setMobile('map')}>查看地图</button></div>
       <div className={`workbench connected-workbench show-${mobile}`}>
@@ -102,7 +121,8 @@ export default function ConnectedApp() {
             </button>)}</div>
             {filtered.length > 30 && <p className="connected-note">仅显示前30个匹配区段，请继续输入方向或区段缩小范围。</p>}
             {!filtered.length && <p className="connected-note">没有匹配的真实道路。</p>}
-            {busy && <div role="status" className="connected-note">正在读取区段数据…</div>}
+            {busy && <div role="status" className="connected-note">{detail ? '正在更新，暂显示上次查询结果…' : '正在读取区段数据…'}</div>}
+            {detailRefreshError && <div className="connected-warning" role="alert">{detailRefreshError}</div>}
             {!id && <div className="connected-empty"><TrendingUp size={27} /><h2>选一段路，看看真实数据。</h2><p>同名道路可能包含多个区段，请按方向选择。未来六步为 5～30 分钟。</p><p>现有数据截至 {displayTime(boot?.data_end || null)}。可切换历史回测查看已运行的模型结果。</p></div>}
             {detail && <article ref={detailRef} className="connected-detail" aria-label="所选道路详情">
               <div className="detail-heading"><h2>{detail.name}</h2><span className={`status-badge ${state}`}>{LABELS[state]}</span></div>
@@ -130,6 +150,7 @@ export default function ConnectedApp() {
                 </div>}
               </article>)}
               {chatBusy && <p role="status">路见正在查询数据并整理回答…</p>}
+              {chatNotice && <p role="status">{chatNotice}</p>}
               {chatError && <p role="alert" className="connected-error">{chatError}</p>}
               <div ref={chatEnd} />
             </section>
