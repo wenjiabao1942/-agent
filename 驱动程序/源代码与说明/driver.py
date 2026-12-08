@@ -379,6 +379,15 @@ class Driver:
             latest=c.execute('SELECT queried_at,speed_kmh,quality FROM observations WHERE road_id=? AND queried_at<=? ORDER BY queried_at DESC,snapshot_id DESC,source_row DESC LIMIT 1',(road_id,iso(ref))).fetchone()
             future_record = mode == 'live' and bool(c.execute('SELECT 1 FROM observations WHERE road_id=? AND queried_at>? LIMIT 1', (road_id,iso(ref))).fetchone())
             predictions,publication=self.read_publication(c,road_id,mode)
+            replay_rows,replay_publication=self.read_publication(c,road_id,'replay')
+            historical_at=latest['queried_at'] if latest else None
+            if replay_publication:
+                try:
+                    replay_payload=json.loads(replay_publication['payload_json'])
+                    if self.valid_publication(replay_rows,replay_payload):
+                        historical_at=iso(stamp(replay_payload['as_of']))
+                except (KeyError,TypeError,ValueError):
+                    pass
         buckets={slot(stamp(r['queried_at'])):r for r in rows}
         current_slot=slot(ref);value=None;gap=0;filled={};imputed=0
         for s in range(current_slot-window-2,current_slot+1):
@@ -419,7 +428,9 @@ class Driver:
             history.append({'at':iso(datetime.fromtimestamp(s*300,UTC)), 'speed':finite_speed(row['speed_kmh']) if row else None,
                             'source_at':row['queried_at'] if row else None})
         return {'id':road_id,'name':road['name'],'direction':road['direction'],'mode':mode,'reference_at':iso(ref),
-                'observed_at':latest['queried_at'] if latest else None,'speed':raw_current,'r':raw_current/reference if raw_current is not None and reference else None,
+                'observed_at':latest['queried_at'] if latest else None,'historical_at':historical_at,
+                'latest_observed_speed':finite_speed(latest['speed_kmh']) if latest else None,
+                'speed':raw_current,'r':raw_current/reference if raw_current is not None and reference else None,
                 'reference_speed':reference,'status':status(raw_current/reference if raw_current is not None and reference else None),
                 'data_state':'unreliable' if not data_ok else 'imputed' if imputed else 'complete',
                 'model_state':model_state,'model_quality':quality,'window_steps':meta.get('window') if meta else None,

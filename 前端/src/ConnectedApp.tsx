@@ -12,6 +12,7 @@ export default function ConnectedApp() {
   const [roads, setRoads] = useState<RoadEntry[]>([]);
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState<'live' | 'replay'>('live');
+  const [historicalAt, setHistoricalAt] = useState<string | null>(null);
   const [id, setId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [step, setStep] = useState<Step>(0);
@@ -22,7 +23,7 @@ export default function ConnectedApp() {
   const [report, setReport] = useState<{ metrics: { minutes: number; n: number; mae_kmh: number; baseline_mae_kmh: number }[] } | null>(null);
   const [showReport, setShowReport] = useState(false);
   const detailRef = useRef<HTMLElement>(null);
-  const replayAt = boot?.replay_at ?? null;
+  const replayAt = historicalAt ?? boot?.replay_at ?? null;
   const connected = boot !== null;
   const [input, setInput] = useState('');
   const [chatBusy, setChatBusy] = useState(false);
@@ -38,19 +39,19 @@ export default function ConnectedApp() {
   const composing = useRef(false);
   const resetChat = () => { chatRun.current++; chatAbort.current?.abort(); session.current = null; setChatBusy(false); setMessages([]); setChatError(''); setChatNotice(''); };
   const welcome = !id && messages.length === 0;
-  const goHome = () => { resetChat(); setId(null); setDetail(null); detailScope.current = null; setStep(0); setBusy(false); setDetailRefreshError(''); setError(''); setInput(''); };
+  const goHome = () => { resetChat(); setId(null); setDetail(null); detailScope.current = null; setStep(0); setBusy(false); setDetailRefreshError(''); setError(''); setInput(''); setHistoricalAt(null); };
   useEffect(() => () => { chatRun.current++; chatAbort.current?.abort(); }, []);
   useEffect(() => { if (messages.length || chatBusy) chatEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, chatBusy]);
   const sendChat = async () => {
     const text = input.trim();
     if (!text || chatBusy || !boot?.agent_ready) return;
-    if (mode === 'replay' && !boot.replay_at) { setChatError('尚未导入观测，无法使用历史回放。'); return; }
+    if (mode === 'replay' && !replayAt) { setChatError('尚未导入观测，无法使用历史回放。'); return; }
     const run = ++chatRun.current; const controller = new AbortController(); chatAbort.current = controller;
     setInput(''); setChatBusy(true); setChatError(''); setMobile('data');
     setMessages(old => [...old, { role: 'user', text }]);
     const timer = window.setTimeout(() => controller.abort(), 75000);
     try {
-      const body = { text, session_id: session.current, selected_segment_id: id, mode, ...(mode === 'replay' ? { at: boot.replay_at } : {}) };
+      const body = { text, session_id: session.current, selected_segment_id: id, mode, ...(mode === 'replay' ? { at: replayAt } : {}) };
       let reply: ChatReply;
       try { reply = await chatRequest(body, controller.signal); }
       catch (e) {
@@ -89,13 +90,30 @@ export default function ConnectedApp() {
       .catch(e => { if (!controller.signal.aborted) { setError(e.message); setDetailRefreshError('刷新失败，以下若有数据则来自上一次成功查询，不是刚更新的路况。'); setBusy(false); } });
     return () => controller.abort();
   }, [id, mode, replayAt, connected, refresh]);
-  useEffect(() => { const timer = window.setInterval(() => setRefresh(x => x + 1), 300000); return () => clearInterval(timer); }, []);
+  useEffect(() => {
+    // Poll independently of the five-minute ingestion schedule so a just-missed
+    // database update does not leave the page another five minutes behind.
+    const refreshVisible = () => {
+      if (document.visibilityState === 'visible') setRefresh(x => x + 1);
+    };
+    const timer = window.setInterval(refreshVisible, 15000);
+    document.addEventListener('visibilitychange', refreshVisible);
+    window.addEventListener('focus', refreshVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshVisible);
+      window.removeEventListener('focus', refreshVisible);
+    };
+  }, []);
   useEffect(() => { if (detail) detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [detail?.id, mode]);
   const filtered = useMemo(() => roads.filter(r => `${r.name} ${r.direction} ${r.section}`.includes(query.trim())), [roads, query]);
   const target = detail?.forecast.find(p => p.minutes === step);
-  const speed = step === 0 ? detail?.speed : target?.speed;
+  const speed = step === 0 ? detail?.latest_observed_speed ?? detail?.speed : target?.speed;
   const state = step === 0 ? detail?.status || 'missing' : target?.status || 'missing';
-  const choose = (rid: string) => { chatRun.current++; chatAbort.current?.abort(); setChatBusy(false); setId(rid); setStep(0); setMobile('data'); };
+  const historicalOnly = detail?.mode === 'live' && detail.observed_at !== null &&
+    Date.parse(detail.reference_at) - Date.parse(detail.observed_at) >= 900000;
+  const hasChartData = detail?.history.some(p => p.speed !== null) || !!detail?.forecast.length;
+  const choose = (rid: string) => { chatRun.current++; chatAbort.current?.abort(); setChatBusy(false); setId(rid); setStep(0); setMobile('data'); setHistoricalAt(null); };
   const loadReport = async () => { setShowReport(true); try { setReport(await request('/api/backtest/latest')); } catch (e) { setError((e as Error).message); } };
   return <div className="app-shell connected-app">
     <header className="app-header">
@@ -106,8 +124,8 @@ export default function ConnectedApp() {
     </header>
     <main className="workspace">
       <div className="workspace-bar"><div className="workspace-title"><span className="workspace-tab"><Activity size={16} />道路与预测</span></div>
-        <div className="scene-settings"><span className="scene-time">{mode === 'replay' && boot ? displayTime(boot.replay_at) : '实时查询，五分钟更新'}</span>
-          <select aria-label="数据查看模式" value={mode} onChange={e => { resetChat(); setMode(e.target.value as 'live' | 'replay'); setStep(0); }}>
+        <div className="scene-settings"><span className="scene-time">{mode === 'replay' && boot ? displayTime(replayAt) : '实时查询，五分钟更新'}</span>
+          <select aria-label="数据查看模式" value={mode} onChange={e => { resetChat(); setMode(e.target.value as 'live' | 'replay'); setStep(0); setHistoricalAt(null); }}>
             <option value="live">实时路况</option><option value="replay" disabled={!boot?.replay_at}>历史回测</option>
           </select><button className="connected-report-button" onClick={() => void loadReport()}>回测摘要</button></div></div>
       <div className="connected-agent-notice"><ShieldCheck size={15} />{boot?.agent_notice || '正在连接驱动程序…'}</div>
@@ -124,15 +142,15 @@ export default function ConnectedApp() {
             {detail && <article ref={detailRef} className="connected-detail" aria-label="所选道路详情">
               <div className="detail-heading"><h2>{detail.name}</h2><span className={`status-badge ${state}`}>{LABELS[state]}</span></div>
               <p>{detail.direction}</p><p className="connected-note">{mode === 'replay' ? '回测参考时间' : '查询时间'}：{displayTime(detail.reference_at)}</p>
-              <div className="detail-metrics"><div><span>{step ? `预测起点 +${step} 分钟` : '当前采集速度'}</span><strong>{speed == null ? '—' : speed.toFixed(1)}<small>km/h</small></strong></div>
+              <div className="detail-metrics"><div><span>{step ? `预测起点 +${step} 分钟` : '最新采集速度'}</span><strong>{speed == null ? '—' : speed.toFixed(1)}<small>km/h</small></strong></div>
                 <div><span>输入窗口</span><strong>{detail.window_steps ?? '—'}<small>步</small></strong></div></div>
               <p className="connected-note">实际采集时间：{displayTime(detail.observed_at)}</p>
+              {historicalOnly && <div className="connected-history-notice" role="status"><strong>数据库有历史记录，但当前实时数据已过期。</strong><p>最新记录：{displayTime(detail.observed_at)}；本次查询：{displayTime(detail.reference_at)}。实时视图不会将旧记录作为当前路况。</p>{(detail.historical_at || detail.observed_at) && <button onClick={() => { resetChat(); setHistoricalAt(detail.historical_at || detail.observed_at); setMode('replay'); setStep(0); }}>查看历史回放</button>}</div>}
               {target && <p className="connected-note">预测目标：{displayTime(target.target_at)}</p>}
-              {detail.warnings.map(w => <p key={w} className="connected-warning" role="status">{w}</p>)}
+              {detail.warnings.filter(w => !historicalOnly || !w.includes('数据更新或历史输入异常')).map(w => <p key={w} className="connected-warning" role="status">{w}</p>)}
               <p className="connected-note">{LABELS[detail.forecast_state] || detail.forecast_state} · {QUALITY[detail.model_quality || ''] || '模型质量暂无信息'}</p>
               <div className="connected-steps" aria-label="查看时距">{STEPS.map(h => <button key={h} className={step === h ? 'active' : ''} onClick={() => setStep(h)}>{h ? `+${h}分` : '当前'}</button>)}</div>
-              <ConnectedPlot detail={detail} step={step} />
-              <p className="connected-note">灰线：历史采集；蓝色虚线：固定模型预测。缺失不补零，无预测置信区间。</p>
+              {hasChartData ? <><ConnectedPlot detail={detail} step={step} /><p className="connected-note">灰线：历史采集；蓝色虚线：固定模型预测。缺失不补零，无预测置信区间。</p></> : <div className="connected-chart-empty" role="status">当前查询时段没有可绘制的观测或预测。{mode === 'live' ? '可切换历史回放查看已存数据。' : '该区段在此回放时刻可能没有记录，请核对区段与时间。'}</div>}
               <div className="connected-forecast-values">{detail.forecast.map(p => <button className={step === p.minutes ? 'active' : ''} key={p.minutes} onClick={() => setStep(p.minutes)}><span>+{p.minutes} 分钟</span><strong>{p.speed.toFixed(1)} km/h</strong><span>{LABELS[p.status]}</span></button>)}</div>
               <p className="connected-note">{detail.reason_notice}</p><p className="connected-note">TTI、拥堵持续时间等未提供的指标暂不显示。</p>
             </article>}

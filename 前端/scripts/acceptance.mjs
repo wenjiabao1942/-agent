@@ -10,18 +10,18 @@ const sid = 'r_' + 'a'.repeat(24), other = 'r_' + 'b'.repeat(24);
 const at = '2026-12-03T06:30:59.999999Z';
 const roads = [sid, other].map((id, i) => ({ id, name: '联调测试路', direction: i ? '南向测试段' : '北向测试段', section: id.slice(-8), model_state: 'ready', model_quality: 'held_out_evaluated', window_steps: 6, last_seen_at: at }));
 roads.forEach((road, i) => { road.geometry = { type: 'LineString', coordinates: [[121.42+i*.02,31.10],[121.43+i*.02,31.11]] }; });
-const boot = { agent_ready: true, agent_notice: '离线界面测试', horizons: [0,5,10,15,20,25,30], road_count: 2, observation_count: 24, data_start: at, data_end: at, replay_at: at, model_version: 'fixture', coordinate_system: 'unverified' };
+const boot = { agent_ready: true, agent_notice: '离线界面测试', horizons: [0,5,10,15,20,25,30], road_count: 2, observation_count: 24, data_start: at, data_end: at, replay_at: '2026-12-03T06:00:00Z', model_version: 'fixture', coordinate_system: 'unverified' };
 function detail(id, mode) {
   const r = roads.find(r => r.id === id);
   const unavailable = mode === 'live';
-  return { ...r, mode, reference_at: at, observed_at: at, speed: unavailable ? null : 30, r: unavailable ? null : .6,
+  return { ...r, mode, reference_at: unavailable ? '2026-12-08T06:30:00Z' : at, observed_at: at, historical_at: at, speed: unavailable ? null : 30, r: unavailable ? null : .6,
     reference_speed: 50, status: unavailable ? 'missing' : 'slow', data_state: unavailable ? 'unreliable' : 'complete',
     forecast_state: unavailable ? 'data_unreliable' : 'available', warnings: unavailable ? ['数据不可靠，暂停判断。'] : [],
     reason_notice: '没有已核实的事件证据。', coordinate_system: 'unverified', geometry: null, tti: null, duration: null,
     history: unavailable ? [] : [{ at: '2026-12-03T06:25:00Z', speed: 28, source_at: '2026-12-03T06:25:08Z' }, { at, speed: 30, source_at: at }],
     forecast: unavailable ? [] : [5,10,15,20,25,30].map((minutes, i) => ({ minutes, speed: 31+i, r: (31+i)/50, status: 'slow', low: null, high: null, target_at: new Date(Date.parse('2026-12-03T06:30:00Z')+minutes*60000).toISOString() })) };
 }
-let empty = false, expireNext = false, recoveryRequests = 0, holdDetails = false, releaseDetail;
+let empty = false, expireNext = false, recoveryRequests = 0, holdDetails = false, releaseDetail, requestedReplayAt;
 await page.route('https://tiles.openfreemap.org/**', route => route.abort());
 await page.route('**/api/**', async route => {
   const url = new URL(route.request().url());
@@ -29,6 +29,7 @@ await page.route('**/api/**', async route => {
   if (url.pathname === '/api/bootstrap') return reply(empty ? { ...boot, road_count:0, observation_count:0, replay_at:null, data_start:null, data_end:null } : boot);
   if (url.pathname === '/api/roads') return reply({ items:empty ? [] : roads, total:empty ? 0 : 2 });
   if (url.pathname.startsWith('/api/roads/')) {
+    if (url.searchParams.get('mode') === 'replay') requestedReplayAt=url.searchParams.get('at');
     if (holdDetails) await new Promise(resolve => { releaseDetail = resolve; });
     return reply(detail(url.pathname.split('/').at(-1),url.searchParams.get('mode'))).catch(() => {});
   }
@@ -57,13 +58,17 @@ try {
   await page.getByRole('button',{name:'地图选择联调测试路 · 北向测试段 · 区段 aaaaaaaa',exact:true}).press('Enter');
   await page.getByText('数据不可靠，暂停判断。',{exact:true}).waitFor();
   assert.equal(await page.locator('.connected-forecast-values button').count(),0);
+  await page.getByText('数据库有历史记录，但当前实时数据已过期。',{exact:true}).waitFor();
+  assert.equal(await page.locator('.connected-plot').count(),0);
   check('live unavailable data does not invent predictions');
-  await page.getByLabel('数据查看模式').selectOption('replay');
+  await page.getByRole('button',{name:'查看历史回放',exact:true}).click();
   await page.locator('.connected-forecast-values button').last().waitFor();
+  assert.equal(requestedReplayAt,at);
   assert.equal(await page.locator('.connected-forecast-values button').count(),6);
   await page.getByRole('button',{name:'+30分',exact:true}).click();
   assert.ok((await page.locator('.detail-metrics').innerText()).includes('36.0'));
   check('six actual supported horizons update the displayed speed');
+  check('stale live view offers historical replay instead of an empty chart');
   holdDetails = true;
   const updating = page.waitForRequest(r => r.url().includes('/api/roads/'+sid));
   await page.getByRole('button',{name:'刷新数据',exact:true}).click(); await updating;

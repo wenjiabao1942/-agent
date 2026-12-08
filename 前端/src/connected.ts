@@ -10,7 +10,8 @@ export interface Bootstrap {
 }
 export interface Detail {
   id: string; name: string; direction: string; mode: 'live' | 'replay'; reference_at: string;
-  observed_at: string | null; speed: number | null; r: number | null; reference_speed: number | null;
+  observed_at: string | null; speed: number | null; latest_observed_speed?: number | null; r: number | null; reference_speed: number | null;
+  historical_at?: string | null;
   status: string; data_state: string; model_state: string; model_quality: string | null;
   window_steps: number | null; forecast_state: string; warnings: string[]; reason_notice: string;
   history: { at: string; speed: number | null; source_at: string | null }[];

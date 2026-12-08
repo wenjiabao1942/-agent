@@ -62,6 +62,25 @@ class DriverChecks(unittest.TestCase):
     def test_no_fake_geometry_or_metrics(self):
         d=self.driver.detail(RID,'replay',iso(AT));self.assertIsNone(d['geometry']);self.assertIsNone(d['tti']);self.assertIsNone(d['duration'])
 
+    def test_latest_observation_survives_incomplete_prediction_window(self):
+        with self.driver.connect(True) as c:
+            c.execute('DELETE FROM observations WHERE road_id=? AND queried_at<?', (RID,iso(AT)))
+        d=self.driver.detail(RID,'replay',iso(AT+timedelta(minutes=5)))
+        self.assertEqual(d['latest_observed_speed'],30)
+        self.assertEqual(d['observed_at'],iso(AT))
+        self.assertIsNone(d['speed'])
+        self.assertEqual(d['data_state'],'unreliable')
+        self.assertEqual(d['forecast'],[])
+
+    def test_latest_observation_is_not_forward_filled_or_fabricated(self):
+        d=self.driver.detail(RID,'replay',iso(AT+timedelta(minutes=20)))
+        self.assertEqual(d['latest_observed_speed'],30)
+        self.assertIsNone(d['speed'])
+        with self.driver.connect(True) as c:
+            c.execute('DELETE FROM observations')
+        d=self.driver.detail(RID,'replay',iso(AT))
+        self.assertIsNone(d['latest_observed_speed'])
+
     def test_failed_metadata_insert_rolls_back_six_rows(self):
         self.driver.publish(RID,self.prediction(),'replay')
         with self.driver.connect(True) as c:
@@ -192,5 +211,22 @@ class DriverChecks(unittest.TestCase):
         self.assertIsNotNone(listing['geometry'])
         with self.driver.connect() as c:
             self.assertEqual(c.execute('SELECT polyline FROM roads WHERE road_id=?',(RID,)).fetchone()[0],'121,31;122,32')
+
+    def test_history_link_uses_segment_publication_not_global_replay(self):
+        self.driver.publish(RID,self.prediction(),'replay')
+        with self.driver.connect(True) as c:
+            c.execute('INSERT OR REPLACE INTO driver_state VALUES(?,?)',('replay_at',iso(AT+timedelta(hours=2))))
+        live=self.driver.detail(RID,'live')
+        self.assertEqual(live['historical_at'],iso(AT))
+        historic=self.driver.detail(RID,'replay',live['historical_at'])
+        self.assertEqual(historic['forecast_state'],'available')
+        self.assertEqual(historic['speed'],30)
+
+    def test_history_link_without_prediction_uses_latest_observation(self):
+        live=self.driver.detail(RID,'live')
+        self.assertEqual(live['historical_at'],iso(AT))
+        historic=self.driver.detail(RID,'replay',live['historical_at'])
+        self.assertEqual(historic['speed'],30)
+        self.assertEqual(historic['forecast'],[])
 
 if __name__=='__main__':unittest.main()
