@@ -3,8 +3,8 @@ import L from 'leaflet';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { Detail, RoadEntry } from './connected';
 
-type Props = { roads: RoadEntry[]; allRoads: RoadEntry[]; onShowAll: () => void; selectedId: string | null; onSelect: (id: string) => void; detail: Detail | null; color: string };
-export default function ConnectedMap({ roads, allRoads, onShowAll, selectedId, onSelect, detail, color }: Props) {
+type Props = { searchFocus: RoadEntry | null; roads: RoadEntry[]; allRoads: RoadEntry[]; onShowAll: () => void; selectedId: string | null; onSelect: (id: string) => void; detail: Detail | null; color: string };
+export default function ConnectedMap({ searchFocus, roads, allRoads, onShowAll, selectedId, onSelect, detail, color }: Props) {
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<L.LayerGroup | null>(null);
@@ -77,6 +77,25 @@ export default function ConnectedMap({ roads, allRoads, onShowAll, selectedId, o
     }
     if (!fitted.current && all.length) { m.fitBounds(L.latLngBounds(all), { padding: [35, 35], maxZoom: 13 }); fitted.current = true; }
   }, [roads, selectedId, detail, color]);
+  useEffect(() => {
+    const m = map.current;
+    const container = element.current;
+    const coordinates = searchFocus?.geometry?.coordinates;
+    if (!m || !container || !coordinates?.length) return;
+    const bounds = L.latLngBounds(coordinates.map(([lng, lat]) => [lat, lng] as L.LatLngTuple));
+    const focus = () => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      observer.disconnect();
+      m.invalidateSize({ pan: false });
+      m.fitBounds(bounds, { padding: [42, 60], maxZoom: 16, animate: false });
+    };
+    // On narrow screens the map may be hidden until the map tab is opened.
+    const observer = new ResizeObserver(focus);
+    observer.observe(container);
+    focus();
+    return () => observer.disconnect();
+  }, [searchFocus]);
+
   const showAll = () => {
     onShowAll();
     const points = allRoads.flatMap(r => r.geometry?.coordinates.map(p => [p[1], p[0]] as L.LatLngTuple) || []);

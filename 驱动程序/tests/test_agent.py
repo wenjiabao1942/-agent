@@ -41,6 +41,19 @@ class AgentChecks(unittest.TestCase):
         self.client=ReplyClient();self.agent=AgentCoordinator(self.d,self.client)
         self.body={'text':'这段路当时速度怎样？','mode':'replay','selected_segment_id':self.sid}
 
+    def test_named_road_overrides_selected_road_endpoint(self):
+        previous = next(r for r in self.d.roads if r['name'] == '虹梅南路' and r['direction'] == '从东川路到银都路')
+        first = self.agent.chat(dict(self.body, mode='auto', selected_segment_id=previous['road_id']))
+        def incomplete(answer):
+            answer.update(kind='clarify', answer='我先重新查找区段。', segment_ids=[], evidence_ids=[], facts=[])
+        self.agent.injected_client = ReplyClient(incomplete)
+        result = self.agent.chat(dict(self.body, text='东川路的未来拥堵吗', mode='auto',
+                                      selected_segment_id=previous['road_id'], session_id=first['session_id']))
+        self.assertEqual(result['cards'][0]['name'], '东川路')
+        self.assertEqual(len(result['cards'][0]['forecast']), 6)
+        self.assertTrue(result['evidence_ids'])
+        self.assertNotIn('重新查找', result['text'])
+
     def test_known_publication_metadata_and_cards(self):
         a=adapter_for(self.d,'replay',self.ref)
         r=a.execute('traffic_get_segment_context',{'segment_id':self.sid,'view':'forecast'})

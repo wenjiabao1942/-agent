@@ -36,6 +36,10 @@ await page.route('**/api/**', async route => {
   }
   if (url.pathname === '/api/agent/chat') {
     const body = route.request().postDataJSON();
+    if (body.text === '首页提问') return reply({
+      session_id:'B'.repeat(24), text:'通用交通知识', segment_ids:[], cards:[], candidates:[],
+      evidence_ids:[], tool_calls:[], data_mode:'live', reference_at:at, guarded:false
+    });
     if (body.text === '追问测试') recoveryRequests++;
     if (expireNext && body.session_id) { expireNext=false; return reply({error:'会话已失效',code:'SESSION_EXPIRED'},400); }
     return reply({ session_id:'B'.repeat(24), text:'依据查询数据返回的离线测试回答。', segment_ids:[body.selected_segment_id || sid],
@@ -52,7 +56,7 @@ try {
   assert.equal(await page.locator('.connected-detail').count(),0);
   assert.ok(await page.getByLabel('向路见提问').isVisible());
   check('welcome shows Lujian branding and composer without a road list');
-  await page.getByRole('button',{name:'地图选择联调测试路 · 南向测试段 · 区段 bbbbbbbb',exact:true}).click();
+  await page.getByRole('button',{name:'地图选择联调测试路 · 南向测试段 · 区段 bbbbbbbb',exact:true}).press('Enter');
   await page.getByRole('article',{name:'所选道路详情'}).getByText('南向测试段',{exact:true}).waitFor();
   assert.equal(await page.locator('.traffic-road-hit').count(),2);
   check('map road selection loads the exact segment detail');
@@ -61,6 +65,7 @@ try {
     const p = path.getPointAtLength(path.getTotalLength()/2).matrixTransform(path.getScreenCTM());
     return [p.x,p.y];
   });
+  await page.waitForFunction(() => !document.querySelector('.leaflet-zoom-anim, .leaflet-pan-anim'));
   const north = await point('北向测试段'), south = await point('南向测试段');
   for (const [pos, direction] of [[north,'北向测试段'],[south,'南向测试段']]) {
     await page.mouse.click(...pos);
@@ -109,7 +114,20 @@ try {
   await page.locator('.connected-chat-message.assistant').waitFor();
   assert.equal(await page.locator('.connected-detail').count(),0);
   assert.equal(await page.getByLabel('路见欢迎页').count(),0);
-  check('home restores welcome; chat alone does not open the road detail');
+  check('general answers leave the map selection alone');
+  for (const [direction, expected] of [['南向测试段',other],['北向测试段',sid]]) {
+    const sent = page.waitForRequest(r => r.url().endsWith('/api/agent/chat'));
+    await page.getByLabel('向路见提问').fill('联调测试路' + direction + '会堵吗？');
+    await page.getByRole('button',{name:'发送',exact:true}).click();
+    const question = (await sent).postDataJSON();
+    assert.equal(question.selected_segment_id, expected);
+    assert.equal(question.mode, 'auto');
+    await page.locator('.connected-detail').getByText(direction,{exact:true}).waitFor({timeout:4000});
+    await page.locator('.connected-detail .connected-agent-notice').getByText('依据查询数据返回的离线测试回答。').waitFor({timeout:4000});
+    assert.equal(await roadPath(direction).getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('.connected-forecast-values button').count(),6);
+  }
+  check('road questions switch the map, forecast and answer together');
   await page.setViewportSize({width:390,height:844});
   await page.locator('.mobile-switch').getByRole('button',{name:'查看地图',exact:true}).click();
   assert.equal(await page.locator('.connected-map-wrap').isVisible(),true);

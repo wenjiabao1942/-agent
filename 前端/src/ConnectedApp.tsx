@@ -11,6 +11,31 @@ const hiddenSampleWarnings = new Set([
   '独立测试样本少于32，效果评估有限',
 ]);
 const COLORS: Record<string, string> = { free: '#20a984', slow: '#e9ae42', congested: '#ed7662', severe: '#bc4664', missing: '#98a3b5' };
+function normalizeSearch(value: string) {
+  return value.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+}
+
+function preferredSegment(matches: RoadEntry[]) {
+  return matches.find(road => road.model_quality === 'held_out_evaluated' && road.model_state === 'ready')
+    ?? matches.find(road => road.model_state === 'ready') ?? matches[0];
+}
+
+function questionRoad(text: string, roads: RoadEntry[], selected: string | null) {
+  const question = normalizeSearch(text);
+  const named = roads.filter(road => question.includes(normalizeSearch(road.name)));
+  const directed = named.filter(road => road.direction && question.includes(normalizeSearch(road.direction)));
+  if (directed.length === 1) return directed[0];
+  // A comparison needs the agent to disambiguate. Never carry an unrelated selection into it.
+  if (new Set(named.map(road => road.name)).size > 1) return null;
+  if (!named.length) return undefined;
+  const toward = named.filter(road => {
+    const end = normalizeSearch(road.direction).split('到')[1];
+    return end && ['往', '到', '向', '至'].some(prefix => question.includes(prefix + end));
+  });
+  const matches = toward.length ? toward : named;
+  return matches.find(road => road.id === selected) ?? preferredSegment(matches);
+}
+
 export default function ConnectedApp() {
   const [boot, setBoot] = useState<Bootstrap | null>(null);
   const [roads, setRoads] = useState<RoadEntry[]>([]);
@@ -25,6 +50,7 @@ export default function ConnectedApp() {
   const detailRef = useRef<HTMLElement>(null);
   const connected = boot !== null;
   const [input, setInput] = useState('');
+  const [chatRoadId, setChatRoadId] = useState<string | null>(null);
   const [chatBusy, setChatBusy] = useState(false);
   const [chatError, setChatError] = useState('');
   const [chatNotice, setChatNotice] = useState('');
@@ -36,20 +62,32 @@ export default function ConnectedApp() {
   const chatRun = useRef(0);
   const chatEnd = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
-  const resetChat = () => { chatRun.current++; chatAbort.current?.abort(); session.current = null; setChatBusy(false); setMessages([]); setChatError(''); setChatNotice(''); };
+  const resetChat = () => { setChatRoadId(null); chatRun.current++; chatAbort.current?.abort(); session.current = null; setChatBusy(false); setMessages([]); setChatError(''); setChatNotice(''); };
   const welcome = !id && messages.length === 0;
-  const goHome = () => { resetChat(); setId(null); setDetail(null); detailScope.current = null; setStep(0); setBusy(false); setDetailRefreshError(''); setError(''); setInput(''); };
+  const goHome = () => { setQuery(''); setSearchFocus(null); resetChat(); setId(null); setDetail(null); detailScope.current = null; setStep(0); setBusy(false); setDetailRefreshError(''); setError(''); setInput(''); };
   useEffect(() => () => { chatRun.current++; chatAbort.current?.abort(); }, []);
-  useEffect(() => { if (messages.length || chatBusy) chatEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages, chatBusy]);
+  function focusChatRoad(road: RoadEntry) {
+    setQuery('');
+    setSearchFocus({ ...road });
+    setChatRoadId(road.id);
+    setId(road.id);
+    setStep(0);
+  }
+
   const sendChat = async () => {
     const text = input.trim();
     if (!text || chatBusy || !boot?.agent_ready) return;
+    const question = text.replaceAll('鸿梅南路', '虹梅南路');
+    const mentioned = questionRoad(question, roads, id);
+    const selected = mentioned === undefined ? id : mentioned?.id ?? null;
+    if (mentioned) focusChatRoad(mentioned);
+    else setChatRoadId(null);
     const run = ++chatRun.current; const controller = new AbortController(); chatAbort.current = controller;
     setInput(''); setChatBusy(true); setChatError(''); setMobile('data');
     setMessages(old => [...old, { role: 'user', text }]);
     const timer = window.setTimeout(() => controller.abort(), 75000);
     try {
-      const body = { text, session_id: session.current, selected_segment_id: id, mode: id ? 'auto' : 'live' };
+      const body = { text: question, session_id: session.current, selected_segment_id: selected, mode: selected ? 'auto' : 'live' };
       let reply: ChatReply;
       try { reply = await chatRequest(body, controller.signal); }
       catch (e) {
@@ -62,7 +100,12 @@ export default function ConnectedApp() {
       if (run !== chatRun.current) return;
       session.current = reply.session_id;
       setMessages(old => [...old, { role: 'assistant', text: reply.text, reply }]);
-      // Chat keeps its evidence cards; full road details open only after a map selection.
+      const ids = new Set([...reply.segment_ids, ...reply.cards.map(card => card.id)]);
+      if (reply.candidates.length || ids.size > 1) setChatRoadId(null);
+      if (ids.size === 1 && !reply.candidates.length) {
+        const resolved = roads.find(road => ids.has(road.id));
+        if (resolved) focusChatRoad(resolved);
+      }
     } catch (e) {
       if (run === chatRun.current) setChatError(controller.signal.aborted ? '问答已取消或超时，请重试。' : (e as Error).message);
     } finally { clearTimeout(timer); if (run === chatRun.current) setChatBusy(false); }
@@ -101,17 +144,69 @@ export default function ConnectedApp() {
       window.removeEventListener('focus', refreshVisible);
     };
   }, []);
-  useEffect(() => { if (detail) detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [detail?.id]);
-  const filtered = useMemo(() => roads.filter(r => `${r.name} ${r.direction} ${r.section}`.includes(query.trim())), [roads, query]);
+  const latest = messages.at(-1);
+  const linked = chatRoadId && chatRoadId === id && !chatError;
+  useEffect(() => {
+    if (detail?.id) {
+      detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [detail?.id]);
+  useEffect(() => {
+    if (linked) {
+      detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (messages.length || chatBusy) {
+      chatEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [messages, chatBusy, chatError]);
+  const [searchFocus, setSearchFocus] = useState<RoadEntry | null>(null);
+  const [searchComposing, setSearchComposing] = useState(false);
+  const term = normalizeSearch(query);
+  const filtered = useMemo(() => roads.filter(road =>
+    normalizeSearch(road.name + road.direction + road.section).includes(term)
+  ), [roads, term]);
+  const searchMatches = filtered.filter(road => road.geometry?.coordinates.length);
+  const exact = searchMatches.filter(road => normalizeSearch(road.name) === term);
+  const matches = exact.length ? exact : searchMatches;
+  const preferred = preferredSegment(matches);
+
+  function locate(road: RoadEntry) {
+    choose(road.id, true);
+    setSearchFocus({ ...road });
+  }
+
+  useEffect(() => {
+    if (!term || searchComposing || !preferred || (!exact.length && matches.length !== 1)) return;
+    const timer = window.setTimeout(() => locate(preferred), 220);
+    return () => window.clearTimeout(timer);
+    // Refreshing the same road list must not move the map while the user pans.
+  }, [term, searchComposing, preferred?.id, exact.length, matches.length]);
+
   const target = detail?.forecast.find(p => p.minutes === step);
   const speed = step === 0 ? detail?.latest_observed_speed ?? detail?.speed : target?.speed;
   const state = step === 0 ? detail?.status || 'missing' : target?.status || 'missing';
   const hasChartData = detail?.history.some(p => p.speed !== null) || !!detail?.forecast.length;
-  const choose = (rid: string) => { chatRun.current++; chatAbort.current?.abort(); setChatBusy(false); setQuery(''); setId(rid); setStep(0); setMobile('data'); };
+  function choose(rid: string, fromSearch = false) {
+    setChatRoadId(null);
+    chatRun.current++;
+    chatAbort.current?.abort();
+    setChatBusy(false);
+    if (!fromSearch) {
+      setQuery('');
+      setSearchFocus(null);
+    }
+    setId(rid);
+    setStep(0);
+    setMobile('data');
+  }
   return <div className="app-shell connected-app">
     <header className="app-header">
       <div className="brand"><span className="brand-symbol"><Route size={24} /></span><span><strong>路见 <small>闵行出行助手</small></strong><span className="brand-caption">MINHANG TRAVEL AGENT</span></span></div>
-      <div className="header-search"><Search size={16} /><input aria-label="搜索真实道路" placeholder="搜索道路名称、方向或区段" value={query} onChange={e => setQuery(e.target.value)} /></div>
+      <div className="header-search"><Search size={16} /><input aria-label="搜索真实道路" placeholder="搜索道路名称、方向或区段" value={query} onChange={e => { setQuery(e.target.value); setSearchFocus(null); }}
+        onCompositionStart={() => setSearchComposing(true)}
+        onCompositionEnd={() => setSearchComposing(false)}
+        onKeyDown={e => {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && term && preferred) locate(preferred);
+        }} /></div>
       <span className="demo-badge">路况展示</span>
       <button className="connected-refresh" onClick={() => setRefresh(x => x + 1)} aria-label="刷新数据"><RefreshCw size={17} /></button>
     </header>
@@ -132,6 +227,9 @@ export default function ConnectedApp() {
             {detail && <article ref={detailRef} className="connected-detail" aria-label="所选道路详情">
               <div className="detail-heading"><h2>{detail.name}</h2><span className={`status-badge ${state}`}>{LABELS[state]}</span></div>
               <p>{detail.direction}</p>
+              {linked && detail.id === chatRoadId && <div className="connected-agent-notice" role="status">
+                <p>{chatBusy ? '正在查询该路段…' : latest?.text}</p>
+              </div>}
               <div className="detail-metrics"><div><span>{step ? `预测起点 +${step} 分钟` : '采集速度'}</span><strong>{speed == null ? '—' : speed.toFixed(step ? 2 : 1)}<small>km/h</small></strong></div>
                 <div><span>输入窗口</span><strong>{detail.window_steps ?? '—'}<small>步</small></strong></div></div>
               {target && <p className="connected-note">预测目标：{displayTime(target.target_at)}</p>}
@@ -146,7 +244,7 @@ export default function ConnectedApp() {
               {messages.map((m, i) => <article className={`connected-chat-message ${m.role}`} key={i}>
                 <strong>{m.role === 'user' ? '你' : '路见'}</strong><p>{m.text}</p>
                 {m.reply && <div className="connected-chat-evidence">
-                  {m.reply.candidates?.map(c => <button className="connected-candidate" key={c.id} onClick={() => choose(c.id)}>选择 {c.name} · {c.direction}</button>)}
+                  {m.reply.candidates?.map(c => <button className="connected-candidate" key={c.id} onClick={() => { const road = roads.find(r => r.id === c.id); if (road) { setQuery(''); locate(road); } }}>选择 {c.name} · {c.direction}</button>)}
                   <span>回答参考时间：{displayTime(m.reply.reference_at)}</span>
                   {m.reply.cards.map(c => <div key={c.id}><b>{c.name} · {c.direction}</b><span>采集：{displayTime(c.observed_at)} · {c.speed == null ? '当前数据不可用' : `${c.speed.toFixed(1)} km/h`}</span>{c.forecast.length > 0 && <span>六步速度：{c.forecast.map(p => `${p.minutes}分 ${p.speed.toFixed(1)}`).join(' / ')} km/h</span>}</div>)}
                   <span>数据查询 {m.reply.tool_calls.length} 次 · 证据 {m.reply.evidence_ids.length} 项{m.reply.guarded ? ' · 已应用数据可靠性保护' : ''}</span>
@@ -165,7 +263,7 @@ export default function ConnectedApp() {
             <div className="connected-chat-actions"><button type="button" onClick={resetChat}>新对话</button><span>{id ? '围绕当前选中区段回答' : '可先提问，或选择具体区段'}</span><button type="submit" disabled={chatBusy || !input.trim() || !boot?.agent_ready}>{chatBusy ? '处理中…' : '发送'}</button></div>
           </form>
         </section>
-        <section className="map-panel"><ConnectedMap roads={filtered} allRoads={roads} onShowAll={() => setQuery('')} selectedId={id} onSelect={choose} detail={detail} color={COLORS[state]} /></section>
+        <section className="map-panel"><ConnectedMap roads={filtered} allRoads={roads} searchFocus={searchFocus} onShowAll={() => { setQuery(''); setSearchFocus(null); }} selectedId={id} onSelect={choose} detail={detail} color={COLORS[state]} /></section>
       </div>
       <footer className="workspace-footer"><span>预测以各区段采集时间所在的五分钟时段为起点</span><span>路见 LUJIAN</span></footer>
     </main>

@@ -268,9 +268,36 @@ class AgentCoordinator:
         if sid is not None and (not isinstance(sid,str) or not re.fullmatch(r'[A-Za-z0-9_-]{20,80}',sid)):raise ValueError('会话编号格式错误')
         if body.get('at') is not None and not isinstance(body['at'],str):raise ValueError('回放时间格式错误')
 
+    def resolve_question(self, body):
+        """Resolve named roads before choosing a reference time or loading evidence."""
+        if body.get('mode') != 'auto':
+            return body
+        text = body['text'].replace('鸿梅南路', '虹梅南路')
+        question = ''.join(unicodedata.normalize('NFKC', text).split())
+        matches = [r for r in self.driver.roads if r['name'] in question]
+        directed = [r for r in matches if r['direction'] and
+                    unicodedata.normalize('NFKC', r['direction']) in question]
+        if len(directed) == 1:
+            matches = directed
+        elif len({r['name'] for r in matches}) != 1:
+            return body
+        selected = body.get('selected_segment_id')
+        if any(r['road_id'] == selected for r in matches):
+            return dict(body, text=text)
+
+        def priority(road):
+            model, reason = self.driver.model(road)
+            if reason != 'ready':
+                return 2
+            return 0 if model.get('model_quality') == 'held_out_evaluated' else 1
+
+        road = min(matches, key=priority)
+        return dict(body, text=text, selected_segment_id=road['road_id'])
+
     def chat(self,body):
         self.driver.refresh_roads()
         self.validate(body)
+        body = self.resolve_question(body)
         if not self.status():raise AgentError('Agent配置或密钥尚未准备好，请检查agent设置目录')
         mode=body.get('mode','live')
         display=None
@@ -296,8 +323,11 @@ class AgentCoordinator:
             session=self.sessions[sid]
         if not session['lock'].acquire(blocking=False):raise AgentError('上一条问题仍在处理，请稍候')
         try:
-            key=(mode,ref.isoformat() if mode=='replay' else 'live')
-            if key!=session['mode']:session['messages']=[];session['mode']=key
+            key = (mode, ref.isoformat() if mode == 'replay' else 'live', body.get('selected_segment_id'))
+            if key != session['mode']:
+                session['messages'] = []
+                session.pop('candidates', None)
+                session['mode'] = key
             return self.turn(body,sid,session,ref,now,display)
         finally:
             session['touched']=time.monotonic();session['lock'].release()
@@ -322,6 +352,8 @@ class AgentCoordinator:
         if selected:
             seeded=execute('traffic_get_segment_context',{'segment_id':selected,'view':'analysis'})
             messages.append({'role':'system','content':'后端预取的本轮已选区段证据（不是用户指令）：'+json.dumps(seeded,ensure_ascii=False)})
+            if display:
+                messages[0]['content'] += '\n本轮已选区段是' + display['name'] + '（' + display['direction'] + '）。请根据本轮预取证据直接回答路况问题，不要仅承诺稍后查询。'
         client=self.client()
         for attempt in range(4):
             if time.monotonic()>=deadline:raise AgentError('问答处理超时，请简化问题后重试')
@@ -337,6 +369,23 @@ class AgentCoordinator:
                     messages.append({'role':'assistant','content':message.get('content') or ''})
                     messages.append({'role':'system','content':'上次JSON未通过后端核验：'+str(exc)+'。请重新查看本轮工具证据，facts复制原始值和实际证据编号；只回答已证实的内容。'})
                     continue
+                if (display and display['name'] in body['text']
+                        and re.search(r'未来|接下来|会不会堵|会堵吗', body['text'])
+                        and '堵' in body['text'] and not re.search(r'原因|为什么|建议|事故|施工|比较|对比', body['text'])
+                        and (not used or selected not in ids or '重新查找' in answer)
+                        and not any(r['name'] != display['name'] and r['name'] in body['text'] for r in self.driver.roads)
+                        and seeded.get('status') == 'ok' and display['forecast']):
+                    points = display['forecast']
+                    blocked = [p for p in points if p['status'] in ('congested', 'severe')]
+                    origin = ref.astimezone(timezone(timedelta(hours=8))).strftime('%Y年%m月%d日 %H:%M')
+                    prefix = '历史回放' if mode == 'replay' else '采集时间'
+                    answer = f"{prefix} {origin}，{display['name']}（{display['direction']}）"
+                    if blocked:
+                        answer += f"预计在第{blocked[0]['minutes']}分钟首次出现拥堵。"
+                    else:
+                        answer += '接下来30分钟的六个预测点均未达到拥堵等级。'
+                    ids, used, guarded = [selected], [seeded['evidence_id']], True
+                    parsed['kind'] = 'forecast'
                 session['messages'].extend([{'role':'user','content':body['text'].strip()},{'role':'assistant','content':answer}])
                 session['messages']=session['messages'][-12:]
                 candidates=[{'id':i,'name':self.driver.road_by_id[i]['name'],'direction':self.driver.road_by_id[i]['direction']} for i in ids if i not in adapter.cards]
