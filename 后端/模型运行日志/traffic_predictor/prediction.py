@@ -9,7 +9,7 @@ import pandas as pd
 import xgboost as xgb
 
 from .data import (PredictionError, TIMEZONE, HORIZON, MAX_FILL, normalize,
-                   make_grid, features, parse_time, congestion)
+                   make_grid, model_features, calibrate, parse_time, congestion)
 
 
 class Predictor:
@@ -46,6 +46,12 @@ class Predictor:
                 self._models[rid] = m
         return self._models[rid]
 
+    def predict_matrix(self, rid, frame):
+        meta = self.road(rid)
+        model = self._model(rid)
+        raw = model.predict(xgb.DMatrix(frame, feature_names=list(frame.columns)))
+        return calibrate(raw, meta["v_free_kmh"], float(model.attr("bin_strength") or 0))
+
     def predict_records(self, rid: str, records: list[dict] | pd.DataFrame, as_of=None) -> dict:
         meta = self.road(rid)
         f = records.copy() if isinstance(records, pd.DataFrame) else pd.DataFrame(records)
@@ -71,10 +77,10 @@ class Predictor:
         grid = make_grid(f, end=cutoff)
         if len(grid) < meta["window"]:
             raise PredictionError("INSUFFICIENT_HISTORY", f"至少需要覆盖 {meta['window']} 个时间步")
-        x = features(grid, meta["v_free_kmh"], meta["window"]).iloc[[-1]]
+        x = model_features(grid, meta).iloc[[-1]]
         if x.isna().any(axis=None):
             raise PredictionError("DATA_GAP", "输入窗口中有连续超过两步的缺失或缺少补全起点")
-        pred = self._model(rid).predict(xgb.DMatrix(x, feature_names=list(x.columns)))[0]
+        pred = self.predict_matrix(rid, x)[0]
         if len(pred) != HORIZON or not np.isfinite(pred).all():
             raise PredictionError("INVALID_PREDICTION", "模型未返回六个有限预测值")
         # R can exceed 1. Only negative physically impossible ratios are bounded to zero.

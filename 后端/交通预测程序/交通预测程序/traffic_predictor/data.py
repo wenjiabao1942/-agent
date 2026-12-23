@@ -88,6 +88,35 @@ def features(grid: pd.DataFrame, v_free: float, window: int) -> pd.DataFrame:
     return pd.DataFrame(data, index=grid.index).astype(np.float32)
 
 
+def trend_features(frame, window):
+    """Only use lags already present in the model window, including at cold start."""
+    result = frame.copy()
+    for length in (3, 6, 12, 20):
+        if length > window:
+            break
+        values = frame[[f"r_lag_{i}" for i in range(length)]].to_numpy()
+        result[f"delta_{length}"] = values[:, 0] - values[:, -1]
+        result[f"deviation_{length}"] = values[:, 0] - values.mean(axis=1)
+        result[f"range_{length}"] = np.ptp(values, axis=1)
+    return result
+
+
+def model_features(grid, meta):
+    frame = features(grid, meta["v_free_kmh"], meta["window"])
+    if "delta_3" in meta.get("feature_names", []):
+        frame = trend_features(frame, meta["window"])
+    return frame
+
+
+def calibrate(raw, v_free, strength):
+    """Partial shrinkage towards measured 5 km/h bins, never a forced class."""
+    pred = np.maximum(raw, 0)
+    if not strength:
+        return pred
+    nearest = np.rint(pred * v_free / 5) * (5 / v_free)
+    return pred + strength * (nearest - pred)
+
+
 def labels(grid: pd.DataFrame, v_free: float) -> pd.DataFrame:
     # Only original measured speeds can become future answers.
     raw_r = grid["speed_kmh"] / v_free

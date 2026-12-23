@@ -14,6 +14,7 @@ const boot = { agent_ready: true, agent_notice: '离线界面测试', horizons: 
 function detail(id, mode) {
   const r = roads.find(r => r.id === id);
   const unavailable = mode === 'live';
+  if (mode === 'auto') mode = 'replay';
   return { ...r, mode, reference_at: unavailable ? '2026-12-08T06:30:00Z' : at, observed_at: at, historical_at: at, speed: unavailable ? null : 30, r: unavailable ? null : .6,
     reference_speed: 50, status: unavailable ? 'missing' : 'slow', data_state: unavailable ? 'unreliable' : 'complete',
     forecast_state: unavailable ? 'data_unreliable' : 'available', warnings: unavailable ? ['数据不可靠，暂停判断。'] : [],
@@ -21,7 +22,7 @@ function detail(id, mode) {
     history: unavailable ? [] : [{ at: '2026-12-03T06:25:00Z', speed: 28, source_at: '2026-12-03T06:25:08Z' }, { at, speed: 30, source_at: at }],
     forecast: unavailable ? [] : [5,10,15,20,25,30].map((minutes, i) => ({ minutes, speed: 31+i, r: (31+i)/50, status: 'slow', low: null, high: null, target_at: new Date(Date.parse('2026-12-03T06:30:00Z')+minutes*60000).toISOString() })) };
 }
-let empty = false, expireNext = false, recoveryRequests = 0, holdDetails = false, releaseDetail, requestedReplayAt;
+let empty = false, expireNext = false, recoveryRequests = 0, holdDetails = false, releaseDetail, requestedMode;
 await page.route('https://tiles.openfreemap.org/**', route => route.abort());
 await page.route('**/api/**', async route => {
   const url = new URL(route.request().url());
@@ -29,7 +30,7 @@ await page.route('**/api/**', async route => {
   if (url.pathname === '/api/bootstrap') return reply(empty ? { ...boot, road_count:0, observation_count:0, replay_at:null, data_start:null, data_end:null } : boot);
   if (url.pathname === '/api/roads') return reply({ items:empty ? [] : roads, total:empty ? 0 : 2 });
   if (url.pathname.startsWith('/api/roads/')) {
-    if (url.searchParams.get('mode') === 'replay') requestedReplayAt=url.searchParams.get('at');
+    requestedMode=url.searchParams.get('mode');
     if (holdDetails) await new Promise(resolve => { releaseDetail = resolve; });
     return reply(detail(url.pathname.split('/').at(-1),url.searchParams.get('mode'))).catch(() => {});
   }
@@ -55,20 +56,34 @@ try {
   await page.getByRole('article',{name:'所选道路详情'}).getByText('南向测试段',{exact:true}).waitFor();
   assert.equal(await page.locator('.traffic-road-hit').count(),2);
   check('map road selection loads the exact segment detail');
+  const roadPath = direction => page.locator('.traffic-road-hit[aria-label*="' + direction + '"]');
+  const point = async direction => roadPath(direction).evaluate(path => {
+    const p = path.getPointAtLength(path.getTotalLength()/2).matrixTransform(path.getScreenCTM());
+    return [p.x,p.y];
+  });
+  const north = await point('北向测试段'), south = await point('南向测试段');
+  for (const [pos, direction] of [[north,'北向测试段'],[south,'南向测试段']]) {
+    await page.mouse.click(...pos);
+    await page.locator('.connected-detail').getByText(direction,{exact:true}).waitFor({timeout:4000});
+    assert.equal(await roadPath(direction).getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('.traffic-road-hit[aria-pressed=true]').count(),1);
+  }
+  await page.getByLabel('搜索真实道路').fill('北向测试段');
+  assert.equal(await page.locator('.traffic-road-hit').count(),1);
+  await page.getByRole('button',{name:'查看全部区段'}).click();
+  assert.equal(await page.locator('.traffic-road-hit').count(),2);
+  check('pointer switches roads without moving the map and search can be cleared');
   await page.getByRole('button',{name:'地图选择联调测试路 · 北向测试段 · 区段 aaaaaaaa',exact:true}).press('Enter');
-  await page.getByText('数据不可靠，暂停判断。',{exact:true}).waitFor();
-  assert.equal(await page.locator('.connected-forecast-values button').count(),0);
-  await page.getByText('数据库有历史记录，但当前实时数据已过期。',{exact:true}).waitFor();
-  assert.equal(await page.locator('.connected-plot').count(),0);
-  check('live unavailable data does not invent predictions');
-  await page.getByRole('button',{name:'查看历史回放',exact:true}).click();
   await page.locator('.connected-forecast-values button').last().waitFor();
-  assert.equal(requestedReplayAt,at);
+  assert.equal(requestedMode,'auto');
+  assert.equal(await page.getByLabel('数据查看模式').count(),0);
+  assert.equal(await page.locator('.connected-history-notice').count(),0);
+  assert.ok(!(await page.locator('.connected-detail').innerText()).includes('采集时间：'));
   assert.equal(await page.locator('.connected-forecast-values button').count(),6);
   await page.getByRole('button',{name:'+30分',exact:true}).click();
   assert.ok((await page.locator('.detail-metrics').innerText()).includes('36.0'));
   check('six actual supported horizons update the displayed speed');
-  check('stale live view offers historical replay instead of an empty chart');
+  check('automatic display shows forecasts without manual switching');
   holdDetails = true;
   const updating = page.waitForRequest(r => r.url().includes('/api/roads/'+sid));
   await page.getByRole('button',{name:'刷新数据',exact:true}).click(); await updating;
@@ -102,9 +117,18 @@ try {
   assert.ok(await page.locator('.connected-data').isVisible());
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
   check('mobile data/map switch preserves the selected road without horizontal overflow');
+  await page.setViewportSize({width:1440,height:1000});
+  roads[1].geometry = roads[0].geometry;
+  await page.reload({waitUntil:'domcontentloaded'});
+  await roadPath('北向测试段').waitFor({state:'attached'});
+  const shared = await point('北向测试段');
+  for (const direction of ['北向测试段','南向测试段','北向测试段']) {
+    await page.mouse.click(...shared);
+    await page.locator('.connected-detail').getByText(direction,{exact:true}).waitFor({timeout:4000});
+  }
+  check('clicking coincident paths cycles through both directions');
   empty=true;await page.reload({waitUntil:'domcontentloaded'});
-  await page.getByText('尚未导入观测数据，当前没有可用路况，历史回放暂不可用。',{exact:true}).waitFor();
-  assert.equal(await page.locator('option[value="replay"]').isDisabled(),true);
+  await page.getByText('尚未导入道路区段。',{exact:true}).waitFor();
   check('empty database is an explicit state rather than a startup failure');
   assert.deepEqual(errors,[]);
   check('no browser runtime errors; no paid API requests');

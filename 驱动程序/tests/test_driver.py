@@ -229,4 +229,48 @@ class DriverChecks(unittest.TestCase):
         self.assertEqual(historic['speed'],30)
         self.assertEqual(historic['forecast'],[])
 
+    def test_auto_fallback_and_recovery_without_publishing(self):
+        def predict(road, at, rows):
+            self.assertTrue(all(datetime.fromisoformat(r['queried_at']) <= at for r in rows))
+            return self.prediction(at), None
+        self.driver.compute = predict
+        now = datetime.now(UTC) - timedelta(seconds=1)
+        with self.driver.connect(True) as c:
+            c.execute('INSERT INTO observations VALUES(?,?,?,?,?,?)',(RID,iso(now),42,'present',30,0))
+        old = self.driver.detail(RID,'auto')
+        self.assertEqual((old['mode'],old['observed_at'],old['speed']),('replay',iso(AT),30))
+        self.assertEqual(len(old['forecast']),6)
+        with self.driver.connect(True) as c:
+            for i in range(1,6):
+                c.execute('INSERT INTO observations VALUES(?,?,?,?,?,?)',
+                          (RID,iso(now-timedelta(minutes=i*5)),41,'present',30-i,0))
+        live = self.driver.detail(RID,'auto')
+        self.assertEqual((live['mode'],live['speed'],len(live['forecast'])),('live',42,6))
+        with self.driver.connect() as c:
+            for table in ('latest_forecasts','driver_replay_forecasts'):
+                self.assertEqual(c.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],0)
+
+    def test_auto_archive_only_exact_identity(self):
+        with self.driver.connect(True) as c:
+            c.execute('DELETE FROM observations')
+        directory = self.root/'traffic_training_data'
+        directory.mkdir()
+        archive = directory/'traffic_observations.csv'
+        rows = ['road_name,direction,timestamp,speed_kmh']
+        rows.extend(f'Test Road,A to B,{iso(AT-timedelta(minutes=i*5))},29' for i in range(6))
+        rows.append(f'Test Road,B to A,{iso(AT)},99')
+        archive.write_text(chr(10).join(rows), encoding='utf8')
+        self.driver.compute = lambda road,at,rows: (self.prediction(at),None)
+        result = self.driver.detail(RID,'auto')
+        self.assertEqual((result['observation_source'],result['speed']),('archive',29))
+        self.assertEqual(len(result['forecast']),6)
+        self.assertEqual(self.driver.detail(RID,'live')['forecast'],[])
+
+    def test_auto_window_never_bridges_three_missing_slots(self):
+        from display_selection import latest_window
+        rows = [(AT-timedelta(minutes=5*i),30) for i in (0,1,5,6,7,8,9,10)]
+        self.assertEqual(latest_window(rows,6,AT)[-1],rows[2])
+        self.assertFalse(latest_window(rows[:5],6,AT))
+        self.assertEqual(latest_window(rows,1,AT)[-1],rows[0])
+
 if __name__=='__main__':unittest.main()

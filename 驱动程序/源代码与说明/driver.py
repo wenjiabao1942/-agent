@@ -57,6 +57,8 @@ class Driver:
         active = json.loads((self.models/'active.json').read_text(encoding='utf-8'))
         self.registry = json.loads((self.models/'runs'/active['run_id']/'registry.json').read_text(encoding='utf-8'))
         self.model_by_pair = {(m['road_name'],m['direction']):m for m in self.registry['roads']}
+        from display_selection import Display
+        self.display = Display(self)
         self._predictor = None
         self._lock = threading.Lock()
         from agent_service import AgentCoordinator
@@ -366,14 +368,62 @@ class Driver:
         except (KeyError,TypeError,ValueError,OverflowError):
             return False
 
+    def display_detail(self, road_id):
+        # Leave explicit live/replay consumers and persisted batches untouched.
+        base = self.detail(road_id, 'live')
+        road = self.road_by_id[road_id]
+        meta, reason = self.model(road)
+        now = stamp(base['reference_at'])
+        choice = self.display.select(road, meta, now) if reason == 'ready' else None
+        if choice is None:
+            # Even an unmodelled segment can have useful measured history.
+            with self.connect() as conn:
+                row = conn.execute('''SELECT queried_at FROM observations
+                    WHERE road_id=? AND queried_at<=? AND speed_kmh BETWEEN 0 AND 180
+                    ORDER BY queried_at DESC,snapshot_id DESC,source_row DESC LIMIT 1''',
+                    (road_id, iso(now))).fetchone()
+            if row:
+                base = self.detail(road_id, 'replay', row[0])
+                if now - stamp(row[0]) < timedelta(minutes=5):
+                    base['mode'] = 'live'
+            if reason != 'ready':
+                base.update(forecast_state=reason, forecast=[])
+            return base
+        source, records, result = choice
+        at, speed = records[-1]
+        ref = result['v_free_kmh']
+        origin = slot(at)
+        values = {slot(t): (iso(t), v) for t, v in records}
+        history = []
+        for tick in range(origin - 12, origin + 1):
+            measured, value = values.get(tick, (None, None))
+            history.append(dict(at=iso(datetime.fromtimestamp(tick*300, UTC)),
+                                speed=value, source_at=measured))
+        points = [dict(minutes=p['step']*5, speed=round(p['r']*ref, 2), r=p['r'],
+                       status=status(p['r']), target_at=iso(stamp(p['target_time'])),
+                       low=None, high=None) for p in result['predictions']]
+        live = (source == 'sqlite' and now - at < timedelta(minutes=5)
+                and base['forecast_state'] != 'future_timestamp')
+        base.update(mode='live' if live else 'replay', observation_source=source,
+                    reference_at=iso(at), observed_at=iso(at), historical_at=iso(at),
+                    latest_observed_speed=speed, speed=speed, r=speed/ref,
+                    reference_speed=ref, status=status(speed/ref),
+                    data_state=result['quality']['status'], imputed_steps=result['quality']['imputed_steps'],
+                    forecast_state='available', history=history, forecast=points,
+                    model_version=result['model_version'], warnings=result.get('model_warnings', []))
+        return base
+
     def detail(self,road_id,mode,at=None):
+        if mode == 'auto':
+            if at is not None: raise ValueError('自动展示不接受指定时间')
+            return self.display_detail(road_id)
         self.refresh_roads()
         road=self.road_by_id.get(road_id)
         if road is None:raise KeyError('道路区段不存在')
         ref=self.reference(mode,at)
         if ref is None: raise ValueError('尚未导入观测，无法查看历史回放')
         meta,model_state=self.model(road)
-        window=meta.get('window',1) if meta else 1
+        window=(meta.get('window') or 1) if meta else 1
         with self.connect() as c:
             rows=self.raw_history(c,road_id,ref-timedelta(minutes=max(120,5*(window+3))),ref)
             latest=c.execute('SELECT queried_at,speed_kmh,quality FROM observations WHERE road_id=? AND queried_at<=? ORDER BY queried_at DESC,snapshot_id DESC,source_row DESC LIMIT 1',(road_id,iso(ref))).fetchone()

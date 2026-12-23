@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import xgboost as xgb
 
-from .data import HORIZON, make_grid, features, labels, road_id
+from .data import HORIZON, make_grid, features, labels, road_id, trend_features, calibrate
 
 
 def _score(y, pred):
@@ -123,16 +123,50 @@ def fit_one(group, model_dir: Path, cfg):
                          "train_samples": count, "validation": val_score}
             candidates.append(candidate)
             if best is None or (val_score is not None and val_score["mean_mae"] < best[0]):
-                best = (val_score["mean_mae"] if val_score else float("inf"), model, candidate, xf)
+                best = (val_score["mean_mae"] if val_score else float("inf"), model, candidate, xf, params)
 
-    _, model, chosen, xf = best
+    _, model, chosen, xf, best_params = best
+    # Keep the original window and training rows. Compare trend-aware and
+    # change-weighted trees on exactly the same validation origins as the winner.
+    strength = 0.0
+    if int(val_mask.sum()) >= 64 and chosen["train_samples"] >= 128:
+        w = chosen["window"]
+        mask = valid[w] & train_region
+        enriched = trend_features(xf, w)
+        now = xf[["r_lag_0"]].to_numpy()
+        change = np.abs(y - now) * v_free >= 4.999
+        discrete = (training_speeds.mod(5) == 0).mean() >= .95
+        best_score = float("inf")
+        original = model
+        # Limit calibration so nearby horizons retain their continuous variation.
+        for kind, frame, boost in (("original", xf, 0), ("trend", enriched, 0),
+                                   ("trend_weighted", enriched, 1.0)):
+            candidate_model = original
+            if kind != "original":
+                weights = 1 + boost * change[mask].mean(axis=1)
+                train = xgb.DMatrix(frame.loc[mask], label=y[mask], weight=weights)
+                candidate_model = xgb.train(best_params, train, num_boost_round=chosen["rounds"])
+            raw = candidate_model.predict(xgb.DMatrix(frame.loc[val_mask]))
+            for amount in ((0.0, .2, .35) if discrete else (0.0,)):
+                pred = calibrate(raw, v_free, amount)
+                err = np.abs(pred - y[val_mask])
+                changing = err[change[val_mask]]
+                score = err.mean() + .5 * np.sqrt((err ** 2).mean())
+                if changing.size >= 32:
+                    score += .5 * changing.mean()
+                if score < best_score:
+                    best_score = score
+                    model, xf, strength = candidate_model, frame, amount
+                    meta["refinement"] = {"variant": kind, "bin_strength": amount}
+                    chosen = {**chosen, "validation": _score(y[val_mask], pred)}
+        model.set_attr(bin_strength=str(strength))
     # Test data do not participate in any window/parameter selection.
     test_mask = valid[chosen["window"]] & test_region
     test_count = int(test_mask.sum())
     test_score = None
     if test_count >= max(1, cfg.min_test):
         dt = xgb.DMatrix(xf.to_numpy(dtype=np.float32)[test_mask], feature_names=list(xf.columns))
-        test_score = _score(y[test_mask], np.maximum(model.predict(dt), 0))
+        test_score = _score(y[test_mask], calibrate(model.predict(dt), v_free, strength))
     val_count = int(val_mask.sum())
     warnings = []
     if chosen["train_samples"] < 32:

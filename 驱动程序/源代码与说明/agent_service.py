@@ -83,7 +83,7 @@ class DeepSeekClient:
         except (ValueError,KeyError,IndexError):raise AgentError('DeepSeek返回格式异常，请重试') from None
 
 
-def adapter_for(driver,mode,reference):
+def adapter_for(driver,mode,reference,display=None):
     """Use the existing input/output validators, but read the driver's publication metadata."""
     module=load_module('road_agent_tools_runtime',driver.root/'后端/tools/runtime.py')
     mappings={}
@@ -106,9 +106,13 @@ def adapter_for(driver,mode,reference):
                     if write:raise ValueError('Agent工具只读')
                     yield conn
                 proxy=copy.copy(driver);proxy.connect=same_connection
-                d=proxy.detail(sid,'replay',module.iso(now));d['mode']=mode
+                selected = display is not None and display['id'] == sid
+                d = copy.deepcopy(display) if selected else proxy.detail(sid,'replay',module.iso(now))
+                d['mode']=mode
                 self.cards[sid]=d
                 health,current=self.health(conn,sid,now)
+                if selected and d.get('observation_source'):
+                    health.update(imputed_steps=d['imputed_steps'], input_ready=True, missing_steps=0)
                 unhealthy=d['data_state']=='unreliable' or (mode=='live' and health['reason']=='future_timestamp')
                 # Later rows are valid ground truth in replay, not a clock error. Input rows remain <= reference.
                 health['state']='unreliable' if unhealthy else 'delayed' if health['imputed_steps'] else 'normal'
@@ -129,7 +133,9 @@ def adapter_for(driver,mode,reference):
                           'model_warnings':list(d['warnings']),'model_version':None,'publication_input_quality':'unknown'}
                 _,row=proxy.read_publication(conn,sid,mode)
                 published=json.loads(row['payload_json']) if row else None
-                if published:
+                if selected and d.get('observation_source'):
+                    forecast.update(publication_input_quality=d['data_state'], model_version=d['model_version'])
+                elif published:
                     forecast['publication_input_quality']=published.get('quality',{}).get('status','unknown')
                     forecast['model_version']=published.get('model_version')
                 if health['can_show_forecast']:
@@ -143,6 +149,11 @@ def adapter_for(driver,mode,reference):
                     health['notice']='这段路的数据更新或历史输入异常，目前信息不可靠，暂时无法判断路况。'
                 history=None if unhealthy else self.history(conn,{'segment_id':sid,'start_time':module.iso(now-timedelta(minutes=60)),
                     'end_time':module.iso(now),'max_points':100,'response_format':args['response_format']})
+                if selected and d.get('observation_source') == 'archive' and history:
+                    items = [dict(queried_at=h['source_at'], speed_kmh=h['speed'], quality='present')
+                             for h in d['history'] if h['source_at'] and history['start_time'] <= h['source_at'] < history['end_time']]
+                    history.update(items=items, total_matching=len(items), returned_count=len(items),
+                                   truncated=False, next_end_time=None)
                 self.cache[sid]={'road':road,'view':'analysis','current':current,'forecast':forecast,'history':history,'health':health,'reason_assessment':'not_determined'}
             result=copy.deepcopy(self.cache[sid]);result['view']=args['view']
             if args['view']=='current':result['forecast']=None;result['history']=None
@@ -250,7 +261,7 @@ class AgentCoordinator:
     def validate(self,body):
         if not isinstance(body,dict) or set(body)-{'text','session_id','selected_segment_id','mode','at'}:raise ValueError('问答参数格式错误')
         if not isinstance(body.get('text'),str) or not 0<len(body['text'].strip())<=2000:raise ValueError('问题长度须为1至2000字')
-        if body.get('mode','live') not in ('live','replay'):raise ValueError('数据模式错误')
+        if body.get('mode','live') not in ('live','replay','auto'):raise ValueError('数据模式错误')
         selected=body.get('selected_segment_id')
         if selected is not None and (not isinstance(selected,str) or selected not in self.driver.road_by_id):raise ValueError('已选道路不存在')
         sid=body.get('session_id')
@@ -261,7 +272,17 @@ class AgentCoordinator:
         self.driver.refresh_roads()
         self.validate(body)
         if not self.status():raise AgentError('Agent配置或密钥尚未准备好，请检查agent设置目录')
-        mode=body.get('mode','live');ref=self.driver.reference(mode,body.get('at'))
+        mode=body.get('mode','live')
+        display=None
+        if mode == 'auto':
+            if not body.get('selected_segment_id') or body.get('at') is not None:
+                raise ValueError('自动展示需选择区段且不指定时间')
+            display=self.driver.detail(body['selected_segment_id'],'auto')
+            mode=display['mode']
+            body=dict(body,mode=mode)
+            ref=datetime.fromisoformat(display['reference_at'])
+        else:
+            ref=self.driver.reference(mode,body.get('at'))
         now=datetime.now(timezone.utc)
         if ref is None: raise ValueError('尚未导入观测，无法进行历史回放问答')
         if ref>now:raise ValueError('回放参考时间不能在未来')
@@ -277,11 +298,11 @@ class AgentCoordinator:
         try:
             key=(mode,ref.isoformat() if mode=='replay' else 'live')
             if key!=session['mode']:session['messages']=[];session['mode']=key
-            return self.turn(body,sid,session,ref,now)
+            return self.turn(body,sid,session,ref,now,display)
         finally:
             session['touched']=time.monotonic();session['lock'].release()
 
-    def turn(self,body,sid,session,ref,now):
+    def turn(self,body,sid,session,ref,now,display=None):
         selected=body.get('selected_segment_id');mode=body.get('mode','live')
         try:
             instruction=load_module('road_agent_instruction',self.root/'agent设置/traffic_agent_instruction.py')
@@ -292,7 +313,7 @@ class AgentCoordinator:
         messages[0]['content']+='\n'+OUTPUT_RULES
         if session.get('candidates'):
             messages[0]['content']+='\n上轮候选身份（仅区段身份可复用，交通数值必须重新查询）：'+json.dumps(session['candidates'],ensure_ascii=False)
-        adapter=adapter_for(self.driver,mode,ref);evidence={};calls=[]
+        adapter=adapter_for(self.driver,mode,ref,display);evidence={};calls=[]
         deadline=time.monotonic()+65
         def execute(name,args):
             if len(calls)>=6:raise AgentError('本轮工具调用达到上限，请缩小问题范围')

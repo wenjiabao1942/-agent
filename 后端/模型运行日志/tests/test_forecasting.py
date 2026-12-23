@@ -182,3 +182,22 @@ def test_missing_test_period_does_not_block_model(tmp_path):
     assert m["training_mode"] == "chronological_split"
     assert m["test_samples"] == 0 and m["test"] is None
     assert m["selection_method"] == "shortest_feasible_window_no_validation"
+
+
+def test_trend_features_match_online_window_and_ignore_future():
+    from traffic_predictor.data import model_features
+    f = normalize(observations(60))
+    meta = {"window": 12, "v_free_kmh": 40, "feature_names": ["delta_3"]}
+    batch = model_features(make_grid(f), meta)
+    online = model_features(make_grid(f.iloc[18:30]), meta)
+    pd.testing.assert_series_equal(batch.iloc[29], online.iloc[-1])
+    assert batch.delta_3.iloc[29] == pytest.approx((f.speed_kmh.iloc[29] - f.speed_kmh.iloc[27]) / 40, abs=1e-6)
+    assert "range_20" not in batch
+    assert "delta_3" not in model_features(make_grid(f), {**meta, "feature_names": []})
+
+
+def test_speed_bin_calibration_keeps_small_differences():
+    from traffic_predictor.data import calibrate
+    raw = np.array([.99, 1., 1.01])
+    np.testing.assert_allclose(calibrate(raw, 40, 0), raw)
+    np.testing.assert_allclose(calibrate(raw, 40, .35), [.9935, 1., 1.0065])

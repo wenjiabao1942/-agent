@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
-from .data import normalize, make_grid, features, labels, HORIZON
+from .data import normalize, make_grid, model_features, labels, HORIZON
 from .prediction import Predictor
 from .training import write_json
 
@@ -86,7 +86,7 @@ def evaluate(artifacts: Path, csv_path: Path, output: Path):
             raise ValueError("模型文件校验失败: " + rid)
         group = groups[(meta["road_name"], meta["direction"])]
         grid = make_grid(group)
-        xf = features(grid, meta["v_free_kmh"], meta["window"])
+        xf = model_features(grid, meta)
         y = labels(grid, meta["v_free_kmh"])
         # Run EVERY saved model at its latest available valid input, including those
         # without held-out answers. This run checks usability, not accuracy.
@@ -117,8 +117,7 @@ def evaluate(artifacts: Path, csv_path: Path, output: Path):
             else:
                 test_x = xf.to_numpy(dtype=np.float32)[mask]
                 test_y = y.to_numpy(dtype=np.float32)[mask]
-                pred = np.maximum(predictor._model(rid).predict(
-                    xgb.DMatrix(test_x, feature_names=list(xf.columns))), 0)
+                pred = predictor.predict_matrix(rid, xf.loc[mask])
                 if pred.shape != test_y.shape or not np.isfinite(pred).all():
                     raise ValueError("预测形状或数值异常: " + rid)
                 baseline = np.repeat(test_x[:, [0]], HORIZON, axis=1)

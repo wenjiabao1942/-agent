@@ -3,13 +3,13 @@ import L from 'leaflet';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { Detail, RoadEntry } from './connected';
 
-type Props = { roads: RoadEntry[]; selectedId: string | null; onSelect: (id: string) => void; detail: Detail | null; color: string };
-export default function ConnectedMap({ roads, selectedId, onSelect, detail, color }: Props) {
+type Props = { roads: RoadEntry[]; allRoads: RoadEntry[]; onShowAll: () => void; selectedId: string | null; onSelect: (id: string) => void; detail: Detail | null; color: string };
+export default function ConnectedMap({ roads, allRoads, onShowAll, selectedId, onSelect, detail, color }: Props) {
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<L.LayerGroup | null>(null);
   const callback = useRef(onSelect); callback.current = onSelect;
-  const focused = useRef<string | null>(null);
+
   const fitted = useRef(false);
   const tiles = useRef<L.MaplibreGL | null>(null);
   const [error, setError] = useState(false);
@@ -30,13 +30,27 @@ export default function ConnectedMap({ roads, selectedId, onSelect, detail, colo
       base.getMaplibreMap().on('idle', () => { if (!disposed) setError(false); });
     }).catch(() => { if (!disposed) setError(true); });
     const observer = new ResizeObserver(() => m.invalidateSize()); observer.observe(element.current);
-    return () => { disposed = true; observer.disconnect(); m.remove(); map.current = null; fitted.current = false; focused.current = null; tiles.current = null; };
+    return () => { disposed = true; observer.disconnect(); m.remove(); map.current = null; fitted.current = false; tiles.current = null; };
   }, []);
   useEffect(() => {
     const m = map.current; if (!m) return;
     layers.current?.remove();
     const group = L.layerGroup().addTo(m); layers.current = group;
     const all: L.LatLngTuple[] = [];
+    const targets: { road: RoadEntry; line: L.Polyline }[] = [];
+    // Wide transparent paths ease touch selection but can overlap. Resolve the
+    // actual nearest centerline, cycling coincident sections in stable ID order.
+    const selectAt = (event: L.LeafletMouseEvent) => {
+      const nearby = targets.map(({ road, line }) => ({
+        road, distance: line.closestLayerPoint(event.layerPoint)?.distanceTo(event.layerPoint) ?? Infinity
+      })).filter(item => item.distance <= 10);
+      const minimum = Math.min(...nearby.map(item => item.distance));
+      const tied = nearby.filter(item => item.distance <= minimum + 1)
+        .sort((a, b) => a.road.id.localeCompare(b.road.id));
+      if (!tied.length) return;
+      const current = tied.findIndex(item => item.road.id === selectedId);
+      callback.current(tied[(current + 1) % tied.length].road.id);
+    };
     const ordered = [...roads].sort((a, b) => Number(a.id === selectedId) - Number(b.id === selectedId));
     for (const road of ordered) {
       const geometry = road.id === selectedId && detail?.id === selectedId ? detail.geometry || road.geometry : road.geometry;
@@ -51,7 +65,8 @@ export default function ConnectedMap({ roads, selectedId, onSelect, detail, colo
       const label = `${road.name} · ${road.direction} · 区段 ${road.section}`;
       const tooltip = document.createElement('span'); tooltip.textContent = label + '（点击查看）';
       hit.bindTooltip(tooltip, { sticky: true });
-      hit.on('click', () => callback.current(road.id));
+      targets.push({road, line: hit});
+      hit.on('click', selectAt);
       const path = hit.getElement();
       if (path) {
         path.setAttribute('role', 'button'); path.setAttribute('tabindex', '0');
@@ -59,22 +74,19 @@ export default function ConnectedMap({ roads, selectedId, onSelect, detail, colo
         path.setAttribute('aria-pressed', String(active));
         path.addEventListener('keydown', e => { if (e instanceof KeyboardEvent && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); callback.current(road.id); } });
       }
-      if (active && focused.current !== road.id) {
-        m.fitBounds(L.latLngBounds(points), { padding: [55, 55], maxZoom: 15 }); focused.current = road.id;
-      }
     }
-    if (!fitted.current && all.length) { if (!selectedId) m.fitBounds(L.latLngBounds(all), { padding: [35, 35], maxZoom: 13 }); fitted.current = true; }
+    if (!fitted.current && all.length) { m.fitBounds(L.latLngBounds(all), { padding: [35, 35], maxZoom: 13 }); fitted.current = true; }
   }, [roads, selectedId, detail, color]);
   const showAll = () => {
-    const points = roads.flatMap(r => r.geometry?.coordinates.map(p => [p[1], p[0]] as L.LatLngTuple) || []);
+    onShowAll();
+    const points = allRoads.flatMap(r => r.geometry?.coordinates.map(p => [p[1], p[0]] as L.LatLngTuple) || []);
     if (points.length) map.current?.fitBounds(L.latLngBounds(points), { padding: [35, 35], maxZoom: 13 });
-    focused.current = null;
   };
   return <div className="connected-map-wrap">
     <div ref={element} className="connected-map" aria-label="闵行道路底图" />
     <div className="connected-map-label">上海 · 闵行 <small>{visibleRoads.length} 个可选区段</small></div>
     <button className="connected-map-all" onClick={showAll}>查看全部区段</button>
-    <div className="connected-map-note" role="status">{visibleRoads.length ? '点击蓝色道路查看该区段信息和速度预测；蓝色表示可选区段，不代表畅通。' : '暂无可绘制的区段，请检查筛选条件和坐标配置。'}<small>底图定位为近似显示；采集坐标按来源配置适配，原始数据保持不变。</small></div>
+    <div className="connected-map-note" role="status">{visibleRoads.length ? '点击道路即可切换区段，重复点击重叠位置可轮换方向。蓝色表示可选。' : '暂无可绘制的区段，请检查筛选条件和坐标配置。'}<small>底图定位为近似显示；采集坐标按来源配置适配，原始数据保持不变。</small></div>
     {error && <div className="connected-map-offline">在线底图加载异常，道路图层仍可点击。<button onClick={() => { setError(false); tiles.current?.getMaplibreMap().setStyle('https://tiles.openfreemap.org/styles/liberty', { diff: false }); }}>重试底图</button></div>}
   </div>;
 }
